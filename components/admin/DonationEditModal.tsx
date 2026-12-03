@@ -67,6 +67,9 @@ export default function DonationEditModal({ donation, statusHistory, onClose, on
 
       const updated = await updateDonationStatus(donation.id, newStatus, uploadedImageUrl)
       onSaved(updated)
+      // The modal stays open: clear the applied step and the files it uploaded.
+      setNewStatus('')
+      fileUpload.resetFileInput()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to update donation')
     } finally {

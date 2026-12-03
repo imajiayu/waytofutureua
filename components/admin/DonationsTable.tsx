@@ -48,7 +48,8 @@ export default function DonationsTable({ initialDonations, statusHistory, projec
 
   const handleSaved = (updated: Database['public']['Tables']['donations']['Row']) => {
     setDonations(donations.map((d) => (d.id === updated.id ? { ...d, ...updated } : d)))
-    setEditingDonation(null)
+    // Keep the modal open on the new status, unless it was closed while saving.
+    setEditingDonation((prev) => (prev?.id === updated.id ? { ...prev, ...updated } : prev))
   }
 
   const handleBatchSaved = (
