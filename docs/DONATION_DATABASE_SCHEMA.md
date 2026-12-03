@@ -51,6 +51,7 @@
 | unit_name_i18n      | JSONB         | DEFAULT '{}'            | 多语言单位名称（聚合项目展示 'USD'，不读此字段）  |
 | status              | VARCHAR(20)   | DEFAULT 'planned'       | planned/active/completed/paused                   |
 | aggregate_donations | BOOLEAN       | DEFAULT false, NOT NULL | 捐赠聚合标志 **[不可修改]**                       |
+| supported_payment_methods | TEXT[] | NOT NULL, 默认全部三种 | 捐赠者可选的支付方式：card/wechatAlipay/crypto，至少一种 |
 | created_at          | TIMESTAMPTZ   | DEFAULT now()           | 创建时间 **[不可修改]**                           |
 | updated_at          | TIMESTAMPTZ   | DEFAULT now()           | 更新时间（触发器自动更新）                        |
 
@@ -60,6 +61,7 @@
 - `valid_status`: status IN ('planned', 'active', 'completed', 'paused')
 - `valid_unit_price`: unit_price > 0
 - `valid_units`: current_units >= 0 AND (target_units IS NULL OR target_units >= 0)
+- `valid_supported_payment_methods`: 至少一项，且只能取 card / wechatAlipay / crypto
 
 **不可修改字段**: id, created_at, aggregate_donations, is_long_term
 
@@ -396,6 +398,6 @@ Supabase 客户端
 
 ---
 
-**文档版本**: 4.3.0
-**基于**: baseline + 5 个增量迁移
-**最后更新**: 2026-08-02
+**文档版本**: 4.4.0
+**基于**: baseline + 6 个增量迁移
+**最后更新**: 2026-12-03

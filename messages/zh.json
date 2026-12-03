@@ -447,6 +447,7 @@
       "totalLimitExceeded": "单次捐赠总金额不能超过 $10,000",
       "projectNotFound": "项目未找到",
       "projectNotActive": "项目未激活",
+      "paymentMethodNotSupported": "该项目暂不支持此支付方式，请选择其他方式。",
       "amountTooSmall": "加密货币支付的捐赠金额过小。由于网络手续费，最低金额为 ${min} 美元。"
     },
     "networkNotice": "如果您身处中国大陆等地区，\n支付过程可能需要接入国际互联网环境以完成交易",

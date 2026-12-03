@@ -1,6 +1,10 @@
 import { getTranslatedText } from '@/lib/i18n-utils'
 import { logger } from '@/lib/logger'
-import type { OnlinePaymentMethod } from '@/lib/payment-method'
+import {
+  getSupportedPaymentMethods,
+  type OnlinePaymentMethod,
+  type PaymentMethod,
+} from '@/lib/payment-method'
 import { getPublicClient } from '@/lib/supabase/action-clients'
 import { getProjectStats } from '@/lib/supabase/queries'
 import { donationFormSchema } from '@/lib/validations'
@@ -72,6 +76,7 @@ export type DonationCreationError =
     }
   | { error: 'project_not_found'; allProjectsStats: ProjectStats[] }
   | { error: 'project_not_active'; allProjectsStats: ProjectStats[] }
+  | { error: 'payment_method_not_supported'; allProjectsStats: ProjectStats[] }
   | { error: 'server_error' }
 
 // ============================================================
@@ -116,7 +121,8 @@ export function createAmountLimitExceededError(
  * createWayForPayDonation and createNowPaymentsDonation.
  */
 export async function prepareDonationContext(
-  input: DonationCreationInput
+  input: DonationCreationInput,
+  method: PaymentMethod
 ): Promise<{ ok: true; ctx: DonationCreationContext } | { ok: false; err: DonationCreationError }> {
   // Validate input
   const validated = donationFormSchema.parse(input)
@@ -131,6 +137,11 @@ export async function prepareDonationContext(
 
   if (project.status !== 'active') {
     return { ok: false, err: { error: 'project_not_active', allProjectsStats } }
+  }
+
+  // The form only offers enabled methods, but the page may be stale or the action called directly.
+  if (!getSupportedPaymentMethods(project.supported_payment_methods).includes(method)) {
+    return { ok: false, err: { error: 'payment_method_not_supported', allProjectsStats } }
   }
 
   // Localized unit name for error messages.

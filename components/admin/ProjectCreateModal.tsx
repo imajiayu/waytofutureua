@@ -4,11 +4,13 @@ import { useState } from 'react'
 
 import { createProject } from '@/app/actions/admin'
 import { useAsyncForm } from '@/lib/hooks/useAsyncForm'
+import { PAYMENT_METHODS } from '@/lib/payment-method'
 import type { I18nText } from '@/types'
 import type { Database } from '@/types/database'
 
 import AdminBaseModal from './AdminBaseModal'
 import I18nFieldGroup from './I18nFieldGroup'
+import PaymentMethodsField from './PaymentMethodsField'
 import AdminButton from './ui/AdminButton'
 import { SelectField, TextField } from './ui/FormField'
 
@@ -28,6 +30,7 @@ export default function ProjectCreateModal({ onClose, onCreated }: Props) {
     status: 'planned',
     is_long_term: false,
     aggregate_donations: false,
+    supported_payment_methods: [...PAYMENT_METHODS],
   })
 
   const {
@@ -133,6 +136,12 @@ export default function ProjectCreateModal({ onClose, onCreated }: Props) {
             />
           </div>
         </div>
+
+        {/* Payment Methods */}
+        <PaymentMethodsField
+          value={formData.supported_payment_methods}
+          onChange={(v) => updateField('supported_payment_methods', v)}
+        />
 
         {/* Timeline & Project Type */}
         <div className="border-b pb-4">

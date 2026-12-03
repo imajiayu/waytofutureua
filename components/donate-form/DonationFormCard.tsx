@@ -15,10 +15,10 @@ import { trackEvent } from '@/lib/analytics/track'
 import { getTranslatedText } from '@/lib/i18n-utils'
 import { clientLogger } from '@/lib/logger-client'
 import type { CreatePaymentResponse } from '@/lib/payment/nowpayments/types'
+import { getSupportedPaymentMethods, type PaymentMethod } from '@/lib/payment-method'
 import type { AppLocale, ProjectStats } from '@/types'
 import type { DonorInfo } from '@/types/dtos'
 
-import type { PaymentMethod } from './PaymentMethodSelector'
 import AmountQuantitySection from './sections/AmountQuantitySection'
 import ContactMethodsSection from './sections/ContactMethodsSection'
 import DonorInfoSection from './sections/DonorInfoSection'
@@ -416,6 +416,8 @@ export default function DonationFormCard({
           setError(t('errors.projectNotFound'))
         } else if (result.error === 'project_not_active') {
           setError(t('errors.projectNotActive'))
+        } else if (result.error === 'payment_method_not_supported') {
+          setError(t('errors.paymentMethodNotSupported'))
         } else {
           setError(t('errors.serverError'))
         }
@@ -517,6 +519,8 @@ export default function DonationFormCard({
           setError(t('errors.projectNotFound'))
         } else if (result.error === 'project_not_active') {
           setError(t('errors.projectNotActive'))
+        } else if (result.error === 'payment_method_not_supported') {
+          setError(t('errors.paymentMethodNotSupported'))
         } else {
           setError(t('errors.serverError'))
         }
@@ -614,6 +618,8 @@ export default function DonationFormCard({
           setError(t('errors.projectNotFound'))
         } else if (result.error === 'project_not_active') {
           setError(t('errors.projectNotActive'))
+        } else if (result.error === 'payment_method_not_supported') {
+          setError(t('errors.paymentMethodNotSupported'))
         } else {
           setError(t('errors.serverError'))
         }
@@ -678,6 +684,7 @@ export default function DonationFormCard({
           {processingState === 'selecting_method' && (
             <PaymentMethodSelector
               amount={totalAmount}
+              supportedMethods={getSupportedPaymentMethods(project.supported_payment_methods)}
               onSelectMethod={handlePaymentMethodSelect}
               onBack={handleBack}
             />

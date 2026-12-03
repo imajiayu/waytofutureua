@@ -396,6 +396,7 @@ export type Database = {
           project_name_i18n: Json | null
           start_date: string
           status: string | null
+          supported_payment_methods: string[]
           target_units: number | null
           unit_name_i18n: Json | null
           unit_price: number
@@ -412,6 +413,7 @@ export type Database = {
           project_name_i18n?: Json | null
           start_date: string
           status?: string | null
+          supported_payment_methods?: string[]
           target_units?: number | null
           unit_name_i18n?: Json | null
           unit_price: number
@@ -428,6 +430,7 @@ export type Database = {
           project_name_i18n?: Json | null
           start_date?: string
           status?: string | null
+          supported_payment_methods?: string[]
           target_units?: number | null
           unit_name_i18n?: Json | null
           unit_price?: number
@@ -512,6 +515,7 @@ export type Database = {
           project_name_i18n: Json | null
           start_date: string | null
           status: string | null
+          supported_payment_methods: string[] | null
           target_units: number | null
           total_raised: number | null
           unit_name_i18n: Json | null

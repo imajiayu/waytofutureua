@@ -445,6 +445,7 @@
       "quantityExceeded": "The requested quantity exceeds available units. Maximum available: {remaining} {unitName}",
       "projectNotFound": "Project not found",
       "projectNotActive": "Project is not active",
+      "paymentMethodNotSupported": "This payment method is not available for this project. Please choose another one.",
       "amountTooSmall": "The donation amount is too small for cryptocurrency payment. Minimum amount is ${min} USD (due to network fees).",
       "amountLimitExceeded": "Exceeded the single payment limit. Maximum {max} {unitName} allowed ($10,000 limit)",
       "totalLimitExceeded": "Total donation amount cannot exceed $10,000 per transaction"

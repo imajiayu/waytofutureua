@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl'
 
 import WayForPayWidget from '@/components/donate-form/widgets/WayForPayWidget'
 import { SpinnerIcon } from '@/components/icons'
-
-import type { PaymentMethod } from './PaymentMethodSelector'
+import type { PaymentMethod } from '@/lib/payment-method'
 
 export interface PaymentStateViewProps {
   processingState:

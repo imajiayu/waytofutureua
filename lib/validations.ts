@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { PAYMENT_METHODS } from './payment-method'
+
 // ============================================
 // Base Validation Rules
 // ============================================
@@ -31,6 +33,10 @@ const i18nAllOptional = z
   })
   .passthrough()
 
+const supportedPaymentMethods = z
+  .array(z.enum(PAYMENT_METHODS))
+  .min(1, 'Select at least one payment method')
+
 export const createProjectSchema = z
   .object({
     project_name_i18n: i18nEnRequired,
@@ -51,6 +57,7 @@ export const createProjectSchema = z
     // long-term projects; the refine below only enforces the fixed-term side.
     target_units: z.number().int().min(0).nullable(),
     status: z.enum(['planned', 'active']).optional().default('planned'),
+    supported_payment_methods: supportedPaymentMethods.optional(),
   })
   .passthrough()
   .refine((data) => data.is_long_term || (data.target_units !== null && data.target_units >= 1), {
@@ -90,6 +97,7 @@ export const updateProjectSchema = z
     target_units: z.number().int().min(0).nullable().optional(),
     current_units: z.number().int().min(0).optional(),
     status: z.enum(['planned', 'active', 'completed', 'paused']).optional(),
+    supported_payment_methods: supportedPaymentMethods.optional(),
   })
   .passthrough()
   .superRefine((data, ctx) => {

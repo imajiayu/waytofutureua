@@ -45,3 +45,26 @@ export function isEPayDonation(
 ): paymentMethod is EPayProvider {
   return isKnownEPayProvider(paymentMethod)
 }
+
+// ============================================
+// 捐赠者可选的支付方式
+// ============================================
+
+/**
+ * 捐赠表单里的支付选项，也是 `projects.supported_payment_methods` 的全部取值。
+ *
+ * 与上面的网关标签是两套值：`wechatAlipay` 对应哪家易支付实例由配置决定。
+ * 增减选项时要同步修改数据库约束 `valid_supported_payment_methods`。
+ */
+export const PAYMENT_METHODS = ['card', 'wechatAlipay', 'crypto'] as const
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+/**
+ * 项目开启的支付方式，按 `PAYMENT_METHODS` 的顺序返回。
+ *
+ * 空值视为全部开启：`project_stats` 的缓存条目可能早于该列上线。
+ */
+export function getSupportedPaymentMethods(values: string[] | null | undefined): PaymentMethod[] {
+  return PAYMENT_METHODS.filter((method) => !values || values.includes(method))
+}

@@ -324,7 +324,7 @@ Section 指顶层大区块（如"项目介绍"=整个 article 卡片、"项目�
 | `utils.ts`                       | `cn()`, `formatCurrency()`                                                                  | 类名合并 (clsx+twMerge)、货币格式化 |
 | `i18n-utils.ts`                  | `getTranslatedText()`, `formatDate()`                                                       | 数据库 i18n 字段解析、日期格式化    |
 | `donation-status.ts`             | 状态常量、状态判断函数                                                                      | 捐赠状态相关的所有逻辑              |
-| `payment-method.ts`              | `OFFLINE_PAYMENT_METHOD`, `isOfflineDonation()`, `isEPayDonation()`, `OnlinePaymentMethod`  | `donations.payment_method` 取值单一数据源 |
+| `payment-method.ts`              | `OFFLINE_PAYMENT_METHOD`, `isOfflineDonation()`, `isEPayDonation()`, `OnlinePaymentMethod`, `PAYMENT_METHODS`, `getSupportedPaymentMethods()` | `donations.payment_method` 取值 + 项目可选支付方式的单一数据源 |
 | `payment/epay/providers.ts`      | `ACTIVE_EPAY_PROVIDER`, `EPAY_API_BASE`, `isRefundableByEPay()`, `isDiscontinuedEPayProvider()`, `isKnownEPayProvider()` | 易支付服务商注册表；换服务商的唯一改动点 |
 | `market/market-status.ts`        | 商品/订单状态转换规则、判断函数                                                             | 义卖状态逻辑的单一数据源            |
 | `market/market-validations.ts`   | Zod schemas                                                                                 | 义卖表单验证                        |

@@ -2,10 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 
-export type PaymentMethod = 'card' | 'wechatAlipay' | 'crypto'
+import type { PaymentMethod } from '@/lib/payment-method'
 
 interface PaymentMethodSelectorProps {
   amount: number
+  supportedMethods: PaymentMethod[]
   onSelectMethod: (method: PaymentMethod) => void
   onBack: () => void
 }
@@ -60,6 +61,7 @@ function CryptoIcon({ className }: { className?: string }) {
 
 export default function PaymentMethodSelector({
   amount,
+  supportedMethods,
   onSelectMethod,
   onBack,
 }: PaymentMethodSelectorProps) {
@@ -103,6 +105,7 @@ export default function PaymentMethodSelector({
       borderColor: 'border-emerald-200 hover:border-emerald-400',
     },
   ]
+  const visibleMethods = paymentMethods.filter((method) => supportedMethods.includes(method.id))
 
   return (
     <div className="space-y-6 p-6">
@@ -126,7 +129,7 @@ export default function PaymentMethodSelector({
 
       {/* Payment Methods */}
       <div className="space-y-3">
-        {paymentMethods.map((method) => (
+        {visibleMethods.map((method) => (
           <button
             key={method.id}
             type="button"

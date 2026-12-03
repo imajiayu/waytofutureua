@@ -10,6 +10,7 @@ import type { Database } from '@/types/database'
 
 import AdminBaseModal from './AdminBaseModal'
 import I18nFieldGroup from './I18nFieldGroup'
+import PaymentMethodsField from './PaymentMethodsField'
 import AdminButton from './ui/AdminButton'
 import { SelectField, TextField } from './ui/FormField'
 
@@ -156,6 +157,12 @@ export default function ProjectEditModal({ project, onClose, onSaved }: Props) {
             />
           </div>
         </div>
+
+        {/* Payment Methods */}
+        <PaymentMethodsField
+          value={formData.supported_payment_methods}
+          onChange={(v) => updateField('supported_payment_methods', v)}
+        />
 
         {/* Dates */}
         <div className="border-b pb-4">

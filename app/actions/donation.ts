@@ -46,7 +46,11 @@ type DonationFailure =
     }
   | {
       success: false
-      error: 'project_not_found' | 'project_not_active' | 'server_error'
+      error:
+        | 'project_not_found'
+        | 'project_not_active'
+        | 'payment_method_not_supported'
+        | 'server_error'
       allProjectsStats?: ProjectStats[]
     }
 
@@ -83,7 +87,7 @@ export async function createWayForPayDonation(
   data: DonationCreationInput
 ): Promise<WayForPayPaymentResult> {
   try {
-    const prep = await prepareDonationContext(data)
+    const prep = await prepareDonationContext(data, 'card')
     if (!prep.ok) return asActionError<WayForPayPaymentResult>(prep.err)
 
     const {
@@ -228,7 +232,7 @@ export async function createNowPaymentsDonation(
   }
 ): Promise<NowPaymentsResult> {
   try {
-    const prep = await prepareDonationContext(data)
+    const prep = await prepareDonationContext(data, 'crypto')
     if (!prep.ok) return asActionError<NowPaymentsResult>(prep.err)
 
     const { validated, totalAmount, projectName, orderReference, allProjectsStats } = prep.ctx
@@ -303,7 +307,7 @@ export async function createEPayDonation(
   data: DonationCreationInput & { payType: 'alipay' | 'wxpay' }
 ): Promise<EPayDonationResult> {
   try {
-    const prep = await prepareDonationContext(data)
+    const prep = await prepareDonationContext(data, 'wechatAlipay')
     if (!prep.ok) return asActionError<EPayDonationResult>(prep.err)
 
     const { validated, totalAmount, projectName, orderReference, allProjectsStats } = prep.ctx
