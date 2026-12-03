@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import ProjectStatusBadge from '@/components/projects/ProjectStatusBadge'
 import { getTranslatedText } from '@/lib/i18n-utils'
+import { getProjectProgress } from '@/lib/project-utils'
 import type { I18nText } from '@/types'
 import type { Database } from '@/types/database'
 
@@ -14,9 +15,26 @@ type Project = Database['public']['Tables']['projects']['Row']
 
 interface Props {
   initialProjects: Project[]
+  totalRaisedById: Record<number, number>
 }
 
-export default function ProjectsTable({ initialProjects }: Props) {
+/** Aggregated projects progress by amount, unit-based ones by units; long-term projects have no target. */
+function formatProgress(project: Project, totalRaised: number): string {
+  const { progressCurrent, targetUnits } = getProjectProgress({
+    ...project,
+    total_raised: totalRaised,
+  })
+  const format = (value: number) =>
+    project.aggregate_donations
+      ? `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+      : value.toLocaleString('en-US')
+
+  return project.is_long_term
+    ? format(progressCurrent)
+    : `${format(progressCurrent)} / ${format(targetUnits)}`
+}
+
+export default function ProjectsTable({ initialProjects, totalRaisedById }: Props) {
   const [projects, setProjects] = useState(initialProjects)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [isCreating, setIsCreating] = useState(false)
@@ -83,7 +101,7 @@ export default function ProjectsTable({ initialProjects }: Props) {
                   )}
                 </div>
                 <span className="text-xs text-gray-500">
-                  {project.current_units} / {project.target_units || 0}
+                  {formatProgress(project, totalRaisedById[project.id] ?? 0)}
                 </span>
               </div>
             </div>
@@ -149,7 +167,7 @@ export default function ProjectsTable({ initialProjects }: Props) {
                     )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500 sm:px-6">
-                    {project.current_units} / {project.target_units || 0}
+                    {formatProgress(project, totalRaisedById[project.id] ?? 0)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4 text-sm sm:px-6">
                     <button

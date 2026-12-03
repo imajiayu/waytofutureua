@@ -8,7 +8,12 @@ export interface ProjectProgress {
   progressCurrent: number
 }
 
-export function getProjectProgress(project: ProjectStats): ProjectProgress {
+type ProgressFields = Pick<
+  ProjectStats,
+  'current_units' | 'target_units' | 'total_raised' | 'aggregate_donations'
+>
+
+export function getProjectProgress(project: ProgressFields): ProjectProgress {
   const currentUnits = project.current_units ?? 0
   const targetUnits = project.target_units ?? 0
   const totalRaised = project.total_raised ?? 0
