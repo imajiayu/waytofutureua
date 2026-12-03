@@ -8,9 +8,9 @@ const template: EmailTemplate = {
   name: 'Way to Health - Ongoing Support Appeal',
   fileName: 'project0-ongoing',
   subject: {
-    en: '1,600+ Lives Transformed - Your Support Makes It Possible',
-    zh: '1600+生命重获新生 - 感谢您的持续支持',
-    ua: '1600+ життів трансформовано - Ваша підтримка робить це можливим',
+    en: 'Fitting prostheses by flashlight',
+    zh: '停电时，他们打着手电筒给伤员装假肢',
+    ua: 'Протези при світлі ліхтариків',
   },
   projectId: '0',
 }

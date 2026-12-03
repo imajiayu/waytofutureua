@@ -3,72 +3,34 @@
 // 因此需要静态注册所有可用的模板和内容
 //
 // 添加新模板步骤：
-// 1. 在 broadcast/{template-name}/index.ts 创建模板定义
-// 2. 在 content/{template-name}/ 创建 en.html, zh.html, ua.html
-// 3. 在下方导入模板定义和 HTML 内容
-// 4. 将模板添加到 REGISTERED_TEMPLATES 数组
-// 5. 将内容添加到 TEMPLATE_CONTENTS 映射
+// 1. 在 broadcast/{template-name}/ 创建 index.ts（名称、主题）和 content.ts（三语正文）
+// 2. 在下方导入，加到 REGISTERED_TEMPLATES 和 TEMPLATE_CONTENTS
 
 import { logger } from '@/lib/logger'
 
 import project0Ongoing from './broadcast/project0-ongoing'
+import project0OngoingContent from './broadcast/project0-ongoing/content'
 import project3Completed from './broadcast/project3-completed'
+import project3CompletedContent from './broadcast/project3-completed/content'
 import project4Completed from './broadcast/project4-completed'
-import project4Ongoing from './broadcast/project4-ongoing'
-import project5Ongoing from './broadcast/project5-ongoing'
-// HTML 内容（通过 webpack asset/source 导入）
-import project0OngoingEn from './content/project0-ongoing/en.html'
-import project0OngoingUa from './content/project0-ongoing/ua.html'
-import project0OngoingZh from './content/project0-ongoing/zh.html'
-import project3CompletedEn from './content/project3-completed/en.html'
-import project3CompletedUa from './content/project3-completed/ua.html'
-import project3CompletedZh from './content/project3-completed/zh.html'
-import project4CompletedEn from './content/project4-completed/en.html'
-import project4CompletedUa from './content/project4-completed/ua.html'
-import project4CompletedZh from './content/project4-completed/zh.html'
-import project4OngoingEn from './content/project4-ongoing/en.html'
-import project4OngoingUa from './content/project4-ongoing/ua.html'
-import project4OngoingZh from './content/project4-ongoing/zh.html'
-import project5OngoingEn from './content/project5-ongoing/en.html'
-import project5OngoingUa from './content/project5-ongoing/ua.html'
-import project5OngoingZh from './content/project5-ongoing/zh.html'
+import project4CompletedContent from './broadcast/project4-completed/content'
+import project5Completed from './broadcast/project5-completed'
+import project5CompletedContent from './broadcast/project5-completed/content'
 import type { EmailTemplate, TemplateContent } from './types'
 
 const REGISTERED_TEMPLATES: EmailTemplate[] = [
   project0Ongoing,
   project3Completed,
-  project4Ongoing,
   project4Completed,
-  project5Ongoing,
+  project5Completed,
 ]
 
-// 静态内容映射
+// 三种语言的内容
 const TEMPLATE_CONTENTS: Record<string, TemplateContent> = {
-  'project0-ongoing': {
-    en: project0OngoingEn,
-    zh: project0OngoingZh,
-    ua: project0OngoingUa,
-  },
-  'project3-completed': {
-    en: project3CompletedEn,
-    zh: project3CompletedZh,
-    ua: project3CompletedUa,
-  },
-  'project4-ongoing': {
-    en: project4OngoingEn,
-    zh: project4OngoingZh,
-    ua: project4OngoingUa,
-  },
-  'project4-completed': {
-    en: project4CompletedEn,
-    zh: project4CompletedZh,
-    ua: project4CompletedUa,
-  },
-  'project5-ongoing': {
-    en: project5OngoingEn,
-    zh: project5OngoingZh,
-    ua: project5OngoingUa,
-  },
+  'project0-ongoing': project0OngoingContent,
+  'project3-completed': project3CompletedContent,
+  'project4-completed': project4CompletedContent,
+  'project5-completed': project5CompletedContent,
 }
 
 /**

@@ -8,9 +8,9 @@ const template: EmailTemplate = {
   name: 'Christmas Gift Project Completed',
   fileName: 'project3-completed',
   subject: {
-    en: '70 Children Received Christmas Gifts - Thank You!',
-    zh: '70名儿童收到圣诞礼物 - 感谢您的支持！',
-    ua: '70 дітей отримали різдвяні подарунки - Дякуємо!',
+    en: '70 Christmas gifts for children in Dnipro',
+    zh: '送给第聂伯罗孩子们的 70 份圣诞礼物',
+    ua: '70 різдвяних подарунків для дітей у Дніпрі',
   },
   projectId: '3',
 }

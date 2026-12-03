@@ -13,9 +13,9 @@ export const ORG_BRANDING: OrgBranding = {
     zh: '乌克兰未来之路',
     ua: 'ШЛЯХ ДО МАЙБУТНЬОГО UA',
   },
-  logoUrl: '', // No logo in emails
   websiteUrl: BASE_URL,
   contactEmail: 'contact@waytofutureua.org.ua',
+  registrationCode: '44947699',
   socialLinks: {
     // TODO: Add actual social media links if available
     // facebook: 'https://facebook.com/waytofutureua',
@@ -24,49 +24,15 @@ export const ORG_BRANDING: OrgBranding = {
   },
 }
 
-// Email color scheme - Ukraine humanitarian theme
-// Inspired by Ukrainian flag colors: blue (sky/peace) + gold (wheat/hope)
+/** 纯色、浅底。颜色各有分工，不要当装饰用。 */
 export const EMAIL_COLORS = {
-  // Ukraine color palette
-  ukraineBlue: '#076CB3', // Primary blue - trust, peace
-  ukraineBlue600: '#065A96', // Darker blue for hover
-  ukraineBlue700: '#054878', // Deep blue for headers
-  ukraineBlue800: '#04375B', // Very dark blue
-  ukraineGold: '#F5B800', // CTA gold - hope, action
-  ukraineGold600: '#D19A00', // Darker gold for hover
-
-  // Primary gradient - Deep Ukraine blue to rich navy
-  gradientStart: '#054878', // ukraine-blue-700
-  gradientMid: '#04375B', // ukraine-blue-800
-  gradientEnd: '#02263E', // ukraine-blue-900
-
-  // Accent colors
-  primary: '#076CB3', // ukraine-blue-500
-  primaryDark: '#065A96', // ukraine-blue-600
-  accent: '#F5B800', // ukraine-gold-500
-  accentDark: '#D19A00', // ukraine-gold-600
-  success: '#10B981', // life-500
-  successDark: '#059669', // life-600
-  warning: '#F5B800', // ukraine-gold-500
-  warningDark: '#D19A00', // ukraine-gold-600
-  info: '#076CB3', // ukraine-blue-500
-  error: '#E76F51', // warm-500
-  errorDark: '#C85A3D', // warm-600
-
-  // Text colors (for dark background)
-  text: '#ffffff',
-  textMuted: 'rgba(255,255,255,0.9)',
-  textLight: 'rgba(255,255,255,0.75)',
-  textSubtle: 'rgba(255,255,255,0.5)',
-
-  // Background colors
-  background: '#02263E', // Deep navy
-  cardBg: 'rgba(255,255,255,0.03)',
-  cardBorder: 'rgba(255,255,255,0.1)',
-  glassBg: 'rgba(255,255,255,0.08)',
-  glassBorder: 'rgba(255,255,255,0.15)',
-
-  // Legacy (for backwards compatibility)
-  backgroundLight: 'rgba(255,255,255,0.05)',
-  border: 'rgba(255,255,255,0.1)',
+  ink: '#16191C', // 正文和标题
+  muted: '#5A646D', // 图注和页脚
+  line: '#D9DEE2', // 分隔线
+  blue: '#076CB3', // 标志蓝：链接和普通按钮
+  gold: '#F5B800', // 只用于「去捐款」按钮
 } as const
+
+/** 先用 Arial 排西文和数字，汉字落到各系统自带的黑体。 */
+export const EMAIL_FONT =
+  "Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"

@@ -1,70 +1,69 @@
 /**
- * Base Email Layout - Ukraine Humanitarian Theme
+ * Base email layout shared by every transactional and broadcast email.
  *
- * Design Language:
- * - Deep Ukraine blue gradient background (trust, peace, sky)
- * - Gold accents for highlights and CTAs (hope, wheat fields)
- * - Clean, warm typography with Georgia for headings
- *
- * Uses inline styles for maximum email client compatibility
+ * 白底单栏，最宽 560px，手机上自动收窄。Outlook 不认 max-width，
+ * 用条件注释给它一张固定宽度的表格。
  */
 
 import type { AppLocale } from '@/types'
 
+import { EMAIL_COLORS, EMAIL_FONT } from '../../config'
+import { escapeHtml, HTML_LANG } from '../../utils'
 import { createFooter, createHeader } from './components'
 
 interface EmailLayoutParams {
   title: string
+  /** Inbox preview text shown after the subject line */
+  preheader: string
   content: string
   locale: AppLocale
-  badge?: string // Optional badge text above title
-  subtitle?: string // Optional subtitle below title
+  /** Extra last line in the footer (HTML), e.g. an unsubscribe link */
+  footerNote?: string
 }
 
-/**
- * Create complete email HTML with base layout
- * Uses table-based layout with inline styles for email client compatibility
- */
+/** Keeps inboxes from filling the preview line with the start of the body. */
+const PREHEADER_FILLER = '&#847;&zwnj;&nbsp;'.repeat(100)
+
 export function createEmailLayout({
   title,
+  preheader,
   content,
   locale,
-  badge,
-  subtitle,
+  footerNote,
 }: EmailLayoutParams): string {
-  const fontFamily =
-    locale === 'zh'
-      ? "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
-      : "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+  const { ink, line } = EMAIL_COLORS
 
   return `
 <!DOCTYPE html>
-<html lang="${locale}">
+<html lang="${HTML_LANG[locale]}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>${escapeHtml(title)}</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: ${fontFamily}; background-color: #02263E;">
-  <!-- Ukraine-themed gradient: deep blue to navy -->
-  <table width="100%" cellpadding="0" cellspacing="0" style="background: linear-gradient(135deg, #054878 0%, #04375B 50%, #02263E 100%); padding: 40px 20px;">
+<body style="margin: 0; padding: 0; background-color: #ffffff; -webkit-text-size-adjust: 100%;">
+  <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${escapeHtml(preheader)}${PREHEADER_FILLER}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff">
     <tr>
-      <td align="center">
-        <!-- Main container with subtle blue glass effect -->
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color: rgba(7,108,179,0.05); border-radius: 24px; overflow: hidden; border: 1px solid rgba(7,108,179,0.3);">
-
-          ${createHeader(title, locale, badge, subtitle)}
-
-          <!-- Main Content -->
+      <td align="center" style="padding: 28px 20px 40px;">
+        <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px;">
           <tr>
-            <td style="padding: 32px 24px;">
+            <td align="left">
+              ${createHeader(locale)}
+              <h1 style="margin: 28px 0 16px; font-family: ${EMAIL_FONT}; font-size: 26px; line-height: 1.35; font-weight: bold; color: ${ink};">${escapeHtml(title)}</h1>
               ${content}
             </td>
           </tr>
-
-          ${createFooter(locale)}
-
+          <tr>
+            <td align="left" style="padding-top: 20px; border-top: 1px solid ${line};">
+    ${createFooter(locale, footerNote)}
+            </td>
+          </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>

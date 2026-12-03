@@ -16,10 +16,7 @@ export interface BaseEmailParams {
 export interface DonationItem {
   donationPublicId: string
   projectNameI18n: I18nText
-  locationI18n: I18nText
-  unitNameI18n: I18nText
   amount: number
-  isAggregate: boolean // true for aggregate mode (no unit_name), false for unit mode
 }
 
 // Payment success email parameters
@@ -34,10 +31,7 @@ export interface PaymentSuccessEmailParams extends BaseEmailParams {
 export interface DonationCompletedEmailParams extends BaseEmailParams {
   donorName: string
   projectNameI18n: I18nText
-  locationI18n: I18nText
-  unitNameI18n: I18nText
   donationIds: string[]
-  quantity: number
   totalAmount: number
   currency: string
   resultImageUrl?: string
@@ -55,7 +49,6 @@ export interface MarketOrderPaidEmailParams extends BaseEmailParams, MarketShipp
   orderReference: string
   itemTitleI18n: I18nText
   quantity: number
-  unitPrice: number
   totalAmount: number
   currency: string
 }
@@ -102,9 +95,10 @@ export interface EmailContent {
 // Organization branding
 export interface OrgBranding {
   name: I18nText
-  logoUrl: string
   websiteUrl: string
   contactEmail: string
+  /** ЄДРПОУ registration code */
+  registrationCode: string
   socialLinks?: {
     facebook?: string
     twitter?: string

@@ -7,6 +7,9 @@ import type { AppLocale } from '@/types'
 
 import { I18nText } from './types'
 
+/** `ua` is our locale name; the language code for Ukrainian is `uk`. */
+export const HTML_LANG: Record<AppLocale, string> = { en: 'en', zh: 'zh-CN', ua: 'uk' }
+
 /**
  * Get localized text from i18n object
  */
@@ -19,7 +22,38 @@ export function getLocalizedText(i18nText: I18nText | null | undefined, locale: 
  * Format currency amount
  */
 export function formatCurrency(amount: number, currency: string): string {
-  return `${currency} ${amount.toFixed(2)}`
+  const value = amount.toFixed(2)
+  if (currency === 'USD') return `$${value}`
+  if (currency === 'CNY') return `¥${value}`
+  return `${value} ${currency}`
+}
+
+/**
+ * "Name, City, Country" for a market order. The country is stored as an ISO code.
+ */
+export function formatShippingTo(
+  order: { shippingName: string; shippingCity: string; shippingCountry: string },
+  locale: AppLocale
+): string {
+  const names = new Intl.DisplayNames([HTML_LANG[locale]], { type: 'region' })
+  let country = order.shippingCountry
+  try {
+    country = names.of(country) ?? country
+  } catch {
+    // Not an ISO code: show it as stored
+  }
+  return [order.shippingName, order.shippingCity, country].join(locale === 'zh' ? '，' : ', ')
+}
+
+/**
+ * Rows for the plain-text part, one "label: value" per line
+ */
+export function formatTextRows(
+  rows: { label: string; value: string }[],
+  locale: AppLocale
+): string {
+  const colon = locale === 'zh' ? '：' : ': '
+  return rows.map(({ label, value }) => `${label}${colon}${value}`).join('\n')
 }
 
 /**

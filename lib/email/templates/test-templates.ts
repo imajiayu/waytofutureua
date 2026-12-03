@@ -36,14 +36,14 @@ async function testTemplateSystem() {
   // 3. 测试模板变量替换
   console.log('3️⃣ Testing replaceTemplateVariables()...')
   const testVariables = {
-    donate_url: 'https://example.com/donate',
+    project_url: 'https://example.com/donate/3',
     unsubscribe_url: 'https://example.com/unsubscribe?email=test@example.com',
   }
 
   const replacedContent = replaceTemplateVariables(templateData.content.en, testVariables)
 
   if (
-    replacedContent.includes(testVariables.donate_url) &&
+    replacedContent.includes(testVariables.project_url) &&
     replacedContent.includes(testVariables.unsubscribe_url)
   ) {
     console.log('   ✅ Variables replaced successfully')

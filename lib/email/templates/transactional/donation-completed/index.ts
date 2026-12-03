@@ -1,158 +1,53 @@
 /**
- * Donation Completed Email Template - Ukraine Humanitarian Theme
+ * Donation Completed Email Template
  *
- * This celebratory email is sent when a donation has been successfully delivered.
- * Design emphasizes success (Life green) and gratitude (gold accents).
+ * Sent when an admin marks a donation as completed. The photo from the project
+ * is the point of this email, so it comes right after the greeting.
  */
 
 import { DonationCompletedEmailParams, EmailContent } from '../../../types'
-import { formatCurrency, getLocalizedText, getTrackingUrl } from '../../../utils'
-import { escapeHtml } from '../../../utils'
-import {
-  createButton,
-  createDetailBox,
-  createDetailRow,
-  createDonationIdsList,
-  createImage,
-  createSignature,
-  createSuccessBox,
-} from '../../base/components'
+import { formatCurrency, formatTextRows, getLocalizedText, getTrackingUrl } from '../../../utils'
+import { createButton, createImage, createRows, createText } from '../../base/components'
 import { createEmailLayout } from '../../base/layout'
 import { donationCompletedContent } from './content'
 
-/**
- * Generate donation completed email content
- */
 export function generateDonationCompletedEmail(params: DonationCompletedEmailParams): EmailContent {
-  const {
-    locale,
-    donorName,
-    projectNameI18n,
-    locationI18n,
-    unitNameI18n,
-    donationIds,
-    quantity,
-    totalAmount,
-    currency,
-    resultImageUrl,
-  } = params
+  const { locale, donorName, projectNameI18n, donationIds, totalAmount, currency, resultImageUrl } =
+    params
 
   const t = donationCompletedContent[locale]
-  const projectName = getLocalizedText(projectNameI18n, locale)
-  const location = getLocalizedText(locationI18n, locale)
-  const unitName = getLocalizedText(unitNameI18n, locale)
   const trackingUrl = getTrackingUrl(locale)
-
-  // Badge text for header - celebratory gold
-  const badgeText = {
-    en: 'Mission Complete',
-    zh: '使命达成',
-    ua: 'Місію виконано',
-  }[locale]
-
-  // Build email content with Ukraine theme - celebratory style
-  const contentHTML = `
-    <p style="color: rgba(255,255,255,0.9); font-size: 16px; line-height: 1.7; margin: 0 0 20px;">
-      ${t.greeting(escapeHtml(donorName))}
-    </p>
-
-    ${createSuccessBox(t.congratulations, t.completed)}
-
-    <p style="color: rgba(255,255,255,0.75); font-size: 16px; line-height: 1.7; margin: 0 0 28px;">
-      ${t.impact}
-    </p>
-
-    <!-- Donation Details - Ukraine blue with gold highlights -->
-    ${createDetailBox(`
-      ${createDetailRow(t.projectLabel, `<strong style="color: #1FA8E1; font-family: Georgia, 'Times New Roman', serif;">${escapeHtml(projectName)}</strong>`)}
-      ${createDetailRow(t.locationLabel, escapeHtml(location))}
-      ${createDetailRow(t.quantityLabel, `<strong style="color: #10B981;">${quantity} ${escapeHtml(unitName)}</strong>`)}
-      ${createDetailRow(t.totalAmountLabel, `<strong style="color: #10B981; font-family: 'Courier New', monospace;">${formatCurrency(totalAmount, currency)}</strong>`)}
-    `)}
-
-    <!-- Donation IDs -->
-    ${createDetailBox(`
-      <p style="color: #F5B800; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-weight: 600; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">${t.donationIdsLabel}</p>
-      ${createDonationIdsList(donationIds)}
-    `)}
-
-    ${
-      resultImageUrl
-        ? `
-      <!-- Result Image -->
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin: 28px 0;">
-        <tr>
-          <td>
-            <p style="color: #F5B800; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-weight: 600; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">${t.resultTitle}</p>
-            <p style="color: rgba(255,255,255,0.75); font-size: 15px; margin: 0 0 16px;">${t.resultDescription}</p>
-            ${createImage(resultImageUrl, 'Donation delivery confirmation')}
-          </td>
-        </tr>
-      </table>
-    `
-        : ''
-    }
-
-    <!-- CTA Button - Green for success/completion -->
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin: 28px 0;">
-      <tr>
-        <td align="center">
-          ${createButton(t.trackingButton, trackingUrl, 'green')}
-          <p style="color: rgba(255,255,255,0.5); font-size: 13px; margin: 12px 0 0;">${t.trackingHint}</p>
-        </td>
-      </tr>
-    </table>
-
-    <p style="color: rgba(255,255,255,0.75); font-size: 16px; line-height: 1.7; margin: 0 0 20px;">
-      <strong style="color: #ffffff; font-family: Georgia, 'Times New Roman', serif;">${t.gratitude}</strong>
-    </p>
-
-    ${createSuccessBox(t.shareTitle, t.shareContent)}
-
-    <p style="color: rgba(255,255,255,0.75); font-size: 16px; line-height: 1.7; margin: 28px 0 0;">
-      ${t.contact}
-    </p>
-
-    ${createSignature(locale)}
-  `
+  const projectName = getLocalizedText(projectNameI18n, locale)
+  const amount = formatCurrency(totalAmount, currency)
+  const title = t.title(amount)
+  const intro = resultImageUrl ? t.withPhoto(projectName) : t.withoutPhoto(projectName)
+  const rows = [
+    { label: t.idLabel, value: donationIds.join('\n') },
+    { label: t.projectLabel, value: projectName },
+    { label: t.amountLabel, value: amount },
+  ]
 
   const html = createEmailLayout({
-    title: t.title,
-    content: contentHTML,
+    title,
+    preheader: donationIds.join(', '),
     locale,
-    badge: badgeText,
+    content: [
+      createText(t.greeting(donorName)),
+      createText(intro),
+      resultImageUrl ? createImage(resultImageUrl, t.photoAlt) : '',
+      createRows(rows),
+      createButton(t.trackingButton, trackingUrl),
+      createText(t.thanks),
+    ].join('\n'),
   })
 
-  // Plain text version
-  const text = `
-${t.greeting(donorName)}
+  const text = [
+    t.greeting(donorName),
+    resultImageUrl ? `${intro}\n${resultImageUrl}` : intro,
+    formatTextRows(rows, locale),
+    `${t.trackingButton}\n${trackingUrl}`,
+    t.thanks,
+  ].join('\n\n')
 
-${t.congratulations}
-${t.completed}
-
-${t.impact}
-
-${t.projectLabel} ${projectName}
-${t.locationLabel} ${location}
-${t.quantityLabel} ${quantity} ${unitName}
-${t.totalAmountLabel} ${formatCurrency(totalAmount, currency)}
-
-${t.donationIdsLabel}
-${donationIds.map((id) => `- ${id}`).join('\n')}
-
-${resultImageUrl ? `${t.resultTitle}\n${t.resultDescription}\n${resultImageUrl}\n` : ''}
-
-${t.gratitude}
-
-${t.shareTitle}
-${t.shareContent}
-
-${t.contact}
-  `.trim()
-
-  return {
-    subject: t.subject,
-    html,
-    text,
-  }
+  return { subject: title, html, text }
 }

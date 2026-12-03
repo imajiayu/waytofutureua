@@ -19,18 +19,7 @@ async function testPaymentSuccessEmail() {
         zh: '康复中心免费康复战争受害者',
         ua: 'Реабілітаційний центр для постраждалих від війни',
       },
-      locationI18n: {
-        en: 'Dnipro, Ukraine',
-        zh: '乌克兰 第聂伯罗',
-        ua: 'Дніпро, Україна',
-      },
-      unitNameI18n: {
-        en: 'rehabilitation session',
-        zh: '康复疗程',
-        ua: 'реабілітаційний сеанс',
-      },
       amount: 15.4,
-      isAggregate: false,
     },
     {
       donationPublicId: 'DN-2026-TEST-002',
@@ -39,18 +28,7 @@ async function testPaymentSuccessEmail() {
         zh: '康复中心免费康复战争受害者',
         ua: 'Реабілітаційний центр для постраждалих від війни',
       },
-      locationI18n: {
-        en: 'Dnipro, Ukraine',
-        zh: '乌克兰 第聂伯罗',
-        ua: 'Дніпро, Україна',
-      },
-      unitNameI18n: {
-        en: 'rehabilitation session',
-        zh: '康复疗程',
-        ua: 'реабілітаційний сеанс',
-      },
       amount: 15.4,
-      isAggregate: false,
     },
     {
       donationPublicId: 'DN-2026-TEST-003',
@@ -59,18 +37,7 @@ async function testPaymentSuccessEmail() {
         zh: '前线士兵食品供应',
         ua: 'Продовольче забезпечення для солдатів на передовій',
       },
-      locationI18n: {
-        en: 'Kharkiv, Ukraine',
-        zh: '乌克兰 哈尔科夫',
-        ua: 'Харків, Україна',
-      },
-      unitNameI18n: {
-        en: 'food package',
-        zh: '食品包',
-        ua: 'продуктовий набір',
-      },
       amount: 15.4,
-      isAggregate: false,
     },
   ]
 
@@ -82,18 +49,7 @@ async function testPaymentSuccessEmail() {
       zh: '通用支持基金',
       ua: 'Фонд загальної підтримки',
     },
-    locationI18n: {
-      en: 'Kyiv, Ukraine',
-      zh: '乌克兰 基辅',
-      ua: 'Київ, Україна',
-    },
-    unitNameI18n: {
-      en: 'donation',
-      zh: '捐赠',
-      ua: 'пожертвування',
-    },
     amount: 100.0,
-    isAggregate: true, // 聚合模式，不显示单位名称
   }
 
   // 组合所有捐赠

@@ -8,9 +8,9 @@ const template: EmailTemplate = {
   name: 'Aid for Single Mother Family - Completed',
   fileName: 'project4-completed',
   subject: {
-    en: 'Gifts Delivered to a Family of 8 Children - Thank You!',
-    zh: '爱心物资已送达8个孩子的新家 - 感谢您的支持！',
-    ua: 'Допомогу доставлено родині з 8 дітьми - Дякуємо!',
+    en: 'What 7 donations bought for a mother and 8 children',
+    zh: '7 笔捐款买的东西，送到了一位母亲和 8 个孩子家里',
+    ua: 'Що купили на 7 донатів для мами та 8 дітей',
   },
   projectId: '4',
 }

@@ -299,7 +299,7 @@ export async function POST(req: Request) {
             const { data: fullOrder } = await service
               .from('market_orders')
               .select(
-                'order_reference, buyer_email, shipping_name, shipping_city, shipping_country, quantity, unit_price, total_amount, currency, locale, market_items(title_i18n)'
+                'order_reference, buyer_email, shipping_name, shipping_city, shipping_country, quantity, total_amount, currency, locale, market_items(title_i18n)'
               )
               .eq('order_reference', orderReference)
               .single()
@@ -317,7 +317,6 @@ export async function POST(req: Request) {
                   ua: '',
                 },
                 quantity: fullOrder.quantity,
-                unitPrice: Number(fullOrder.unit_price),
                 totalAmount: Number(fullOrder.total_amount),
                 currency: fullOrder.currency,
                 shippingCity: fullOrder.shipping_city,

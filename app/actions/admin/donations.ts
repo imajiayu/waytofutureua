@@ -141,7 +141,7 @@ export async function updateDonationStatus(
       // 获取项目的多语言信息
       const { data: project } = await supabase
         .from('projects')
-        .select('project_name_i18n, location_i18n, unit_name_i18n')
+        .select('project_name_i18n')
         .eq('id', current.project_id)
         .single()
 
@@ -152,12 +152,9 @@ export async function updateDonationStatus(
           to: current.donor_email,
           donorName: current.donor_name,
           projectNameI18n: project.project_name_i18n as { en: string; zh: string; ua: string },
-          locationI18n: project.location_i18n as { en: string; zh: string; ua: string },
-          unitNameI18n: project.unit_name_i18n as { en: string; zh: string; ua: string },
           donationIds: [current.donation_public_id],
-          quantity: 1,
           totalAmount: current.amount,
-          currency: 'UAH',
+          currency: 'USD', // donations.amount is always stored in USD
           locale: (current.locale || 'en') as AppLocale,
           resultImageUrl,
         })

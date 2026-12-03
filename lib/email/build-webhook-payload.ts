@@ -38,7 +38,7 @@ async function loadProjectMap(
   const projectIds = [...new Set(donations.map((d) => d.project_id))]
   const { data: projects } = await supabase
     .from('projects')
-    .select('id, project_name_i18n, location_i18n, unit_name_i18n, aggregate_donations')
+    .select('id, project_name_i18n')
     .in('id', projectIds)
   if (!projects || projects.length === 0) return null
   return new Map(projects.map((p) => [p.id, p]))
@@ -66,10 +66,7 @@ export async function buildPaymentSuccessPayload(
     return {
       donationPublicId: donation.donation_public_id,
       projectNameI18n: (project?.project_name_i18n || EMPTY_I18N) as I18nText,
-      locationI18n: (project?.location_i18n || EMPTY_I18N) as I18nText,
-      unitNameI18n: (project?.unit_name_i18n || EMPTY_I18N) as I18nText,
       amount: Number(donation.amount),
-      isAggregate: project?.aggregate_donations === true,
     }
   })
 

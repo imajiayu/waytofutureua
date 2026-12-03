@@ -162,8 +162,8 @@ export async function GET(request: NextRequest) {
   if (updatedDonations && updatedDonations.length > 0) {
     after(async () => {
       try {
-        // Use 'CNY' as currency since the platform settles in RMB
-        const payload = await buildPaymentSuccessPayload(supabase, updatedDonations, 'CNY')
+        // donations.amount is stored in USD; only the charge itself is in RMB
+        const payload = await buildPaymentSuccessPayload(supabase, updatedDonations, 'USD')
         if (payload) {
           await sendPaymentSuccessEmail(payload)
           logger.info('WEBHOOK:EPAY', 'Confirmation email sent', {
