@@ -221,7 +221,8 @@ waytofutureua/
 │   ├── content/projects/         # 项目内容 JSON (project-X-{locale}.json)
 │   ├── content/market/           # 义卖商品内容 JSON (item-X-{locale}.json)
 │   ├── images/projects/          # 项目图片 (project-X/)
-│   └── images/market/            # 义卖商品图片 (item-X/)
+│   ├── images/market/            # 义卖商品图片 (item-X/)
+│   └── images/email/             # 邮件图片（JPG / PNG，先部署再发信）
 ├── types/                        # TypeScript 类型
 ├── supabase/migrations/          # 数据库迁移文件（baseline + 增量）
 └── docs/
