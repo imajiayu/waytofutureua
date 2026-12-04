@@ -164,7 +164,8 @@
       "events": "活动记录",
       "story": "他的故事",
       "rehabilitation": "康复治疗",
-      "expenses": "费用明细"
+      "expenses": "费用明细",
+      "lastYear": "去年的照片"
     },
     "receiptImageAlt": "收据 {index}",
     "eventImageAlt": "活动照片 {index}",

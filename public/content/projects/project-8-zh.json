@@ -1,0 +1,59 @@
+{
+  "title": "2026圣诞节第聂伯罗战争孤儿礼物",
+  "subtitle": "$15 为一个孩子送出一份圣诞礼物",
+  "hero": {
+    "src": "/images/projects/project-8/card/bg.webp",
+    "alt": "孩子们和工作人员在圣诞树旁合影，地上放着礼物",
+    "caption": "2025 年圣诞节发放礼物时的合影"
+  },
+  "introduction": [
+    "今年圣诞节，我们计划为第聂伯罗及周边约 200 个受战争影响的孩子准备礼物，每个孩子一份。",
+    "每份礼物 $15。筹到多少份，就购买多少份。每份礼物都有单独的捐赠编号，送出后我们会上传照片。"
+  ],
+  "children": {
+    "title": "孩子们在哪里",
+    "inShelters": "约 130 个孩子住在以下 4 处庇护所：",
+    "shelters": [
+      {
+        "place": "第聂伯罗市",
+        "address": "вул. Поштова, 18/20"
+      },
+      {
+        "place": "第聂伯罗市",
+        "address": "вул. Надії Алексєєнко, 167"
+      },
+      {
+        "place": "第聂伯罗州",
+        "address": "вул. Робоча, 12"
+      },
+      {
+        "place": "第聂伯罗市",
+        "address": "вул. Василя Сухомлинського"
+      }
+    ],
+    "others": "另外 70 个孩子不住在庇护所。他们的父亲阵亡、失踪或重伤。"
+  },
+  "lastYear": {
+    "title": "去年的圣诞礼物",
+    "text": "2025 年圣诞节发放礼物时的照片，纸上写着捐赠编号。",
+    "images": [
+      {
+        "src": "/images/projects/project-3/results/activity-2.webp",
+        "alt": "2025 年圣诞节收到礼物的孩子，照片 1"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-6.webp",
+        "alt": "2025 年圣诞节收到礼物的孩子，照片 2"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-17.webp",
+        "alt": "2025 年圣诞节收到礼物的孩子，照片 3"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-30.webp",
+        "alt": "2025 年圣诞节收到礼物的孩子，照片 4"
+      }
+    ],
+    "linkText": "查看 2025 年的项目"
+  }
+}

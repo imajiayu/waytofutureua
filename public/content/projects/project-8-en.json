@@ -1,0 +1,59 @@
+{
+  "title": "2026 Christmas Gifts for Dnipro War Orphans",
+  "subtitle": "$15 buys a Christmas gift for one child",
+  "hero": {
+    "src": "/images/projects/project-8/card/bg.webp",
+    "alt": "Children and a team member next to a Christmas tree, with gifts on the floor",
+    "caption": "Giving out gifts at Christmas 2025"
+  },
+  "introduction": [
+    "This Christmas we plan to buy gifts for about 200 children affected by the war in and around Dnipro, one gift for each child.",
+    "Each gift costs $15. We will buy as many gifts as donations cover. Every gift has its own donation ID, and we upload a photo after it is given."
+  ],
+  "children": {
+    "title": "Where the children are",
+    "inShelters": "About 130 children live in these four shelters:",
+    "shelters": [
+      {
+        "place": "Dnipro",
+        "address": "вул. Поштова, 18/20"
+      },
+      {
+        "place": "Dnipro",
+        "address": "вул. Надії Алексєєнко, 167"
+      },
+      {
+        "place": "Dnipropetrovsk region",
+        "address": "вул. Робоча, 12"
+      },
+      {
+        "place": "Dnipro",
+        "address": "вул. Василя Сухомлинського"
+      }
+    ],
+    "others": "Another 70 children do not live in a shelter. Their fathers were killed, are missing or were seriously wounded."
+  },
+  "lastYear": {
+    "title": "Last year’s gifts",
+    "text": "Photos from Christmas 2025. The sheets of paper show the donation IDs.",
+    "images": [
+      {
+        "src": "/images/projects/project-3/results/activity-2.webp",
+        "alt": "A child with a gift at Christmas 2025, photo 1"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-6.webp",
+        "alt": "A child with a gift at Christmas 2025, photo 2"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-17.webp",
+        "alt": "A child with a gift at Christmas 2025, photo 3"
+      },
+      {
+        "src": "/images/projects/project-3/results/activity-30.webp",
+        "alt": "A child with a gift at Christmas 2025, photo 4"
+      }
+    ],
+    "linkText": "See the 2025 project"
+  }
+}

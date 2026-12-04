@@ -25,6 +25,7 @@ export default function Badge({
   size = 'md',
   bordered = false,
   className,
+  children,
   ...rest
 }: BadgeProps) {
   return (
@@ -39,6 +40,8 @@ export default function Badge({
         className
       )}
       {...rest}
-    />
+    >
+      <span className="badge-text">{children}</span>
+    </span>
   )
 }

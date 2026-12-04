@@ -42,7 +42,7 @@ export default function HeroSection({ content, project, locale }: HeroSectionPro
       <div className="mb-2 flex items-center gap-1.5">
         <div className="flex items-center gap-1 rounded-full bg-christmas-gold/90 px-2 py-1 shadow-lg backdrop-blur-md">
           <GiftIcon className="h-3 w-3 text-white" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white md:text-xs">
+          <span className="badge-text text-[10px] font-bold uppercase tracking-wider text-white md:text-xs">
             {t('project3.christmasYear')}
           </span>
         </div>

@@ -273,6 +273,7 @@ router.push('/target')
 | Project5 | `detail-pages/Project5/` | `public/content/projects/project-5-{en,zh,ua}.json` | `public/images/projects/project-5/` |
 | Project6 | `detail-pages/Project6/` | `public/content/projects/project-6-{en,zh,ua}.json` | `public/images/projects/project-6/` |
 | Project7 | `detail-pages/Project7/` | `public/content/projects/project-7-{en,zh,ua}.json` | `public/images/projects/project-7/` |
+| Project8 | `detail-pages/Project8/` | `public/content/projects/project-8-{en,zh,ua}.json` | `public/images/projects/project-8/` |
 
 组件目录结构：
 

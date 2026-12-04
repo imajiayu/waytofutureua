@@ -49,7 +49,7 @@ export default function HeroSection({ content, project, locale }: SectionProps) 
       <div className="mb-2 flex items-center gap-1.5">
         <div className="flex items-center gap-1 rounded-full bg-orange-700/90 px-2 py-1 shadow-lg backdrop-blur-md">
           <HeartIcon className="h-3 w-3 text-white" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white md:text-xs">
+          <span className="badge-text text-[10px] font-bold uppercase tracking-wider text-white md:text-xs">
             {t('project5.badge')}
           </span>
         </div>
