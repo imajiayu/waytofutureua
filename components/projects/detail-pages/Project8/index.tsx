@@ -85,7 +85,7 @@ export default function Project8DetailContent({ project, locale }: Project8Detai
 
       <SectionNav sections={sections} activeSectionId={activeSectionId} />
 
-      <IntroductionSection content={content} />
+      <IntroductionSection content={content} locale={locale} />
 
       <div id="p8-project-progress">
         <ProjectProgressSection project={project} locale={locale} />

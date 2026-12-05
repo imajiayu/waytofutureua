@@ -1,6 +1,7 @@
 import Image from 'next/image'
 
 import type { Project8Content } from '../types'
+import LastYearLink from './LastYearLink'
 
 interface LastYearSectionProps {
   lastYear: Project8Content['lastYear']
@@ -36,15 +37,7 @@ export default function LastYearSection({ lastYear, locale, onImageClick }: Last
         ))}
       </div>
 
-      {/* 新标签页打开，避免丢失填了一半的捐赠表单 */}
-      <a
-        href={`/${locale}/donate/3`}
-        target="_blank"
-        rel="noopener"
-        className="mt-4 inline-block text-ukraine-blue-500 underline underline-offset-4"
-      >
-        {lastYear.linkText}
-      </a>
+      <LastYearLink locale={locale} text={lastYear.linkText} className="mt-4" />
     </section>
   )
 }

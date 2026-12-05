@@ -1,6 +1,12 @@
 import type { Project8Content } from '../types'
+import LastYearLink from './LastYearLink'
 
-export default function IntroductionSection({ content }: { content: Project8Content }) {
+interface IntroductionSectionProps {
+  content: Project8Content
+  locale: string
+}
+
+export default function IntroductionSection({ content, locale }: IntroductionSectionProps) {
   return (
     <article
       id="p8-introduction"
@@ -9,6 +15,7 @@ export default function IntroductionSection({ content }: { content: Project8Cont
       {content.introduction.map((paragraph) => (
         <p key={paragraph}>{paragraph}</p>
       ))}
+      <LastYearLink locale={locale} text={content.lastYear.linkText} />
     </article>
   )
 }
