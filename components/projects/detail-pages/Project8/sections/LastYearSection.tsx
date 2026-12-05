@@ -5,7 +5,7 @@ import type { Project8Content } from '../types'
 interface LastYearSectionProps {
   lastYear: Project8Content['lastYear']
   locale: string
-  onImageClick: (index: number) => void
+  onImageClick: (src: string) => void
 }
 
 export default function LastYearSection({ lastYear, locale, onImageClick }: LastYearSectionProps) {
@@ -18,11 +18,11 @@ export default function LastYearSection({ lastYear, locale, onImageClick }: Last
       <p className="mt-3">{lastYear.text}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-        {lastYear.images.map((image, index) => (
+        {lastYear.images.map((image) => (
           <button
             key={image.src}
             type="button"
-            onClick={() => onImageClick(index)}
+            onClick={() => onImageClick(image.src)}
             className="relative aspect-[2/3] overflow-hidden rounded"
           >
             <Image

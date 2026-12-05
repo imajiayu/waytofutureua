@@ -1,3 +1,5 @@
 export { default as HeroSection } from './HeroSection'
 export { default as IntroductionSection } from './IntroductionSection'
 export { default as LastYearSection } from './LastYearSection'
+export { default as SheltersSection } from './SheltersSection'
+export { default as StoriesSection } from './StoriesSection'

@@ -165,7 +165,9 @@
       "story": "Його історія",
       "rehabilitation": "Реабілітація",
       "expenses": "Кошторис",
-      "lastYear": "Торішні фото"
+      "lastYear": "Торішні фото",
+      "children": "Діти",
+      "childrenStories": "Їхні історії"
     },
     "receiptImageAlt": "Квитанція {index}",
     "eventImageAlt": "Фото заходу {index}",

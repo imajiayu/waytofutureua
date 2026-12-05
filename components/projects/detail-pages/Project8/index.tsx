@@ -10,7 +10,13 @@ import { useActiveSection } from '@/lib/hooks/useActiveSection'
 import { useLightboxFromUrls } from '@/lib/hooks/useLightbox'
 import { useProjectContent } from '@/lib/hooks/useProjectContent'
 
-import { HeroSection, IntroductionSection, LastYearSection } from './sections'
+import {
+  HeroSection,
+  IntroductionSection,
+  LastYearSection,
+  SheltersSection,
+  StoriesSection,
+} from './sections'
 import type { Project8Content, Project8DetailContentProps } from './types'
 
 export default function Project8DetailContent({ project, locale }: Project8DetailContentProps) {
@@ -20,8 +26,23 @@ export default function Project8DetailContent({ project, locale }: Project8Detai
     8
   )
 
-  const imageUrls = useMemo(() => content?.lastYear.images.map((image) => image.src), [content])
+  const hasStories = (content?.stories?.items.length ?? 0) > 0
+
+  // 灯箱按页面上的出现顺序翻页：庇护所照片 → 孩子们的照片 → 去年的照片
+  const imageUrls = useMemo(
+    () =>
+      content
+        ? [
+            ...content.shelters.items.flatMap((shelter) => shelter.photos ?? []),
+            ...(content.stories?.items.flatMap((story) => (story.photo ? [story.photo] : [])) ??
+              []),
+            ...content.lastYear.images,
+          ].map((image) => image.src)
+        : undefined,
+    [content]
+  )
   const { lightbox, images: lightboxImages } = useLightboxFromUrls(imageUrls)
+  const openImage = (src: string) => lightbox.open(imageUrls?.indexOf(src) ?? 0)
 
   const sections = useMemo(
     () =>
@@ -29,10 +50,12 @@ export default function Project8DetailContent({ project, locale }: Project8Detai
         ? [
             { id: 'p8-introduction', label: t('sectionNav.introduction') },
             { id: 'p8-project-progress', label: t('sectionNav.projectProgress') },
+            { id: 'p8-shelters', label: t('sectionNav.children') },
+            ...(hasStories ? [{ id: 'p8-stories', label: t('sectionNav.childrenStories') }] : []),
             { id: 'p8-last-year', label: t('sectionNav.lastYear') },
           ]
         : [],
-    [content, t]
+    [content, hasStories, t]
   )
   const activeSectionId = useActiveSection(sections.map((s) => s.id))
 
@@ -68,7 +91,13 @@ export default function Project8DetailContent({ project, locale }: Project8Detai
         <ProjectProgressSection project={project} locale={locale} />
       </div>
 
-      <LastYearSection lastYear={content.lastYear} locale={locale} onImageClick={lightbox.open} />
+      <SheltersSection shelters={content.shelters} onImageClick={openImage} />
+
+      {hasStories && content.stories && (
+        <StoriesSection stories={content.stories} onImageClick={openImage} />
+      )}
+
+      <LastYearSection lastYear={content.lastYear} locale={locale} onImageClick={openImage} />
 
       {lightbox.isOpen && (
         <ImageLightbox

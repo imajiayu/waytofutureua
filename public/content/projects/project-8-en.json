@@ -10,10 +10,10 @@
     "This Christmas we plan to buy gifts for about 200 children affected by the war in and around Dnipro, one gift for each child.",
     "Each gift costs $15. We will buy as many gifts as donations cover. Every gift has its own donation ID, and we upload a photo after it is given."
   ],
-  "children": {
+  "shelters": {
     "title": "Where the children are",
-    "inShelters": "About 130 children live in these four shelters:",
-    "shelters": [
+    "intro": "About 130 children live in these four shelters:",
+    "items": [
       {
         "place": "Dnipro",
         "address": "вул. Поштова, 18/20"
@@ -31,7 +31,8 @@
         "address": "вул. Василя Сухомлинського"
       }
     ],
-    "others": "Another 70 children do not live in a shelter. Their fathers were killed, are missing or were seriously wounded."
+    "others": "Another 70 children do not live in a shelter. Their fathers were killed, are missing or were seriously wounded.",
+    "wishesLabel": "Gifts the children asked for ({count})"
   },
   "lastYear": {
     "title": "Last year’s gifts",

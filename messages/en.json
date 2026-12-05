@@ -165,7 +165,9 @@
       "story": "His Story",
       "rehabilitation": "Rehabilitation",
       "expenses": "Costs",
-      "lastYear": "Last Year"
+      "lastYear": "Last Year",
+      "children": "The Children",
+      "childrenStories": "Their Stories"
     },
     "receiptImageAlt": "Receipt {index}",
     "eventImageAlt": "Event photo {index}",
