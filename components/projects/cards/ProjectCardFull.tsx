@@ -47,13 +47,14 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
       <GlobalLoadingSpinner isLoading={isNavigating} />
       <div className="group relative flex w-80 flex-shrink-0 transform flex-col overflow-hidden rounded-2xl border-2 border-ukraine-blue-400/30 bg-[#1a1a1a] shadow-lg transition-all duration-300 hover:-translate-y-2 hover:border-ukraine-gold-400/60">
         {/* Background image - optimized via next/image。
-            sizes 同 Compact：按 object-cover 实际渲染宽度（约 675px）而非容器宽度 w-80，
-            取 600 是让 2x 正好命中 deviceSizes 的 1200 档。 */}
+            sizes 按 object-cover 实际渲染宽度声明，而非容器宽度 w-80：卡片约 316×493，
+            3:2 横图按高度撑满后宽约 740px。2x 屏因此请求 1920 档（源图不足 1920 时按源图宽度返回），
+            比 1200 档清楚；代价是首页 7 张卡片在 2x 屏上合计从约 450KB 增到约 650KB（2026-12 实测）。 */}
         <Image
           src={`/images/projects/project-${project.id}/card/bg.webp`}
           alt=""
           fill
-          sizes="600px"
+          sizes="740px"
           quality={85}
           className="object-cover object-center"
         />
