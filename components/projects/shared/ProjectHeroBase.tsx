@@ -27,6 +27,8 @@ export default function ProjectHeroBase({
           alt={imageAlt}
           fill
           sizes="(max-width: 1280px) 100vw, 1280px"
+          // 源图多是压缩过的 webp，默认 q75 再转码会抹掉脸部和画面细节；与项目卡片同档
+          quality={85}
           className="object-cover transition-transform duration-700 group-hover:scale-105"
           priority
         />
