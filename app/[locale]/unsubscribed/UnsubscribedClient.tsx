@@ -99,7 +99,7 @@ export default function UnsubscribedClient({ locale, hasError }: UnsubscribedCli
             onClick={handleBackToHome}
             className="inline-flex items-center justify-center rounded-md border border-transparent bg-ukraine-blue-500 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-ukraine-blue-600"
           >
-            {t('backHome')}
+            <span className="badge-text">{t('backHome')}</span>
           </button>
         </div>
       </div>

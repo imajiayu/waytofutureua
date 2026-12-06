@@ -143,7 +143,9 @@ export default function CollapsibleGallery({ results, className = '' }: Collapsi
               +{photoCount}
             </span>
 
-            <span className="font-medium">{isExpanded ? t('showLess') : t('viewAllPhotos')}</span>
+            <span className="badge-text font-medium">
+              {isExpanded ? t('showLess') : t('viewAllPhotos')}
+            </span>
 
             {/* Animated arrow icon */}
             <span

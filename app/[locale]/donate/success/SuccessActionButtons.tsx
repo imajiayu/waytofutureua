@@ -46,7 +46,7 @@ export default function SuccessActionButtons() {
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
             />
           </svg>
-          <span className="relative z-10">{t('actions.trackDonation')}</span>
+          <span className="badge-text relative z-10">{t('actions.trackDonation')}</span>
         </button>
 
         <button
@@ -61,7 +61,7 @@ export default function SuccessActionButtons() {
               d="M10 19l-7-7m0 0l7-7m-7 7h18"
             />
           </svg>
-          {t('actions.backHome')}
+          <span className="badge-text">{t('actions.backHome')}</span>
         </button>
       </div>
     </>

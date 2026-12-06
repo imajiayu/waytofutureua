@@ -311,7 +311,7 @@ export default function TrackDonationForm({ locale }: Props) {
                 onClick={handleWriteComment}
                 className="flex-shrink-0 rounded-lg border-2 border-ukraine-blue-500 px-5 py-2 text-sm font-semibold text-ukraine-blue-600 transition-colors hover:bg-ukraine-blue-50"
               >
-                {t('actions.writeComment')}
+                <span className="badge-text">{t('actions.writeComment')}</span>
               </button>
             </div>
           )}

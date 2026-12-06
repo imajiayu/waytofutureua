@@ -30,7 +30,7 @@ export default function AttributionSection({ attribution }: { attribution: Attri
         href={`/donate/${attribution.projectId}`}
         className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-medium text-teal-700 shadow-sm ring-1 ring-teal-200/70 transition-colors hover:bg-teal-50"
       >
-        {attribution.linkLabel}
+        <span className="badge-text">{attribution.linkLabel}</span>
         <ArrowRightIcon className="h-4 w-4" />
       </Link>
     </section>

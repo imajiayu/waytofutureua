@@ -50,7 +50,7 @@ export default function DonationJourneySection() {
                 className="group relative overflow-hidden rounded-lg bg-ukraine-blue-500 px-5 py-2 text-sm font-semibold tracking-wide text-white shadow-md transition-all duration-200 hover:bg-ukraine-blue-600 hover:shadow-lg"
               >
                 <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-                <span className="relative z-10">{tFlow('trackButton')}</span>
+                <span className="badge-text relative z-10">{tFlow('trackButton')}</span>
               </button>
             </div>
           </div>

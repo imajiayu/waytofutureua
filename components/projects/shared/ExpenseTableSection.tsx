@@ -117,11 +117,17 @@ export default function ExpenseTableSection({
             }
           >
             <div className="overflow-hidden rounded-xl border border-gray-200">
-              {/* Table header */}
-              <div className="grid grid-cols-12 gap-2 border-b border-gray-200 bg-gradient-to-r from-christmas-pine/10 to-emerald-50 px-3 py-2 text-xs font-semibold text-gray-700">
-                <div className="col-span-5 md:col-span-6">{t('item')}</div>
-                <div className="col-span-3 text-center md:col-span-2">{t('quantity')}</div>
-                <div className="col-span-4 text-right">{t('unitPrice')}</div>
+              {/* Table header：底边框占 1px，下内边距少 1px 让文字在色带里居中 */}
+              <div className="grid grid-cols-12 gap-2 border-b border-gray-200 bg-gradient-to-r from-christmas-pine/10 to-emerald-50 px-3 pb-[7px] pt-2 text-xs font-semibold text-gray-700">
+                <div className="col-span-5 md:col-span-6">
+                  <span className="badge-text">{t('item')}</span>
+                </div>
+                <div className="col-span-3 text-center md:col-span-2">
+                  <span className="badge-text">{t('quantity')}</span>
+                </div>
+                <div className="col-span-4 text-right">
+                  <span className="badge-text">{t('unitPrice')}</span>
+                </div>
               </div>
 
               {/* Table body (project-specific rows) */}

@@ -231,7 +231,7 @@ export default function DonatePageClient({
                         onClick={scrollToDonations}
                         className="flex w-32 items-center justify-center bg-ukraine-blue-500 px-3 text-center text-sm font-semibold leading-tight text-white transition-colors hover:bg-ukraine-blue-600"
                       >
-                        {t('viewDonationListButton')}
+                        <span className="badge-text">{t('viewDonationListButton')}</span>
                       </button>
                     }
                   />
@@ -286,12 +286,12 @@ export default function DonatePageClient({
             >
               {isFlowExpanded ? (
                 <>
-                  {t('hideDetails')}
+                  <span className="badge-text">{t('hideDetails')}</span>
                   <ChevronUpIcon className="h-5 w-5" />
                 </>
               ) : (
                 <>
-                  {t('showDetails')}
+                  <span className="badge-text">{t('showDetails')}</span>
                   <ChevronDownIcon className="h-5 w-5" />
                 </>
               )}

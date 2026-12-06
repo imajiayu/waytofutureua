@@ -104,7 +104,9 @@ export default function UnifiedResultsSection({
           {headerDecoration}
           <div className="relative z-10 flex items-center gap-2">
             {icon}
-            <h2 className="font-display text-lg font-bold text-white md:text-xl">{title}</h2>
+            <h2 className="font-display text-lg font-bold text-white md:text-xl">
+              <span className="badge-text">{title}</span>
+            </h2>
           </div>
         </div>
 

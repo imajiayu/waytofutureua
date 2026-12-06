@@ -266,14 +266,16 @@ export default function DonationResultViewer({
                     {downloading ? (
                       <>
                         <Loader2Icon className="h-4 w-4 animate-spin" />
-                        {t('downloading')}
+                        <span className="badge-text">{t('downloading')}</span>
                       </>
                     ) : (
                       <>
                         <DownloadIcon className="h-4 w-4" />
-                        {files.length === 1
-                          ? t('download')
-                          : `${t('downloadAll')} (${files.length})`}
+                        <span className="badge-text">
+                          {files.length === 1
+                            ? t('download')
+                            : `${t('downloadAll')} (${files.length})`}
+                        </span>
                       </>
                     )}
                   </button>

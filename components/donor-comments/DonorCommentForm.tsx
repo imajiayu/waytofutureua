@@ -192,7 +192,7 @@ export default function DonorCommentForm() {
         disabled={submitting}
         className="rounded-lg bg-ukraine-blue-500 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ukraine-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? t('form.submitting') : t('form.submit')}
+        <span className="badge-text">{submitting ? t('form.submitting') : t('form.submit')}</span>
       </button>
     </form>
   )

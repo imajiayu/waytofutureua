@@ -6,7 +6,9 @@ import { BASE_URL, getAlternates } from '@/lib/constants'
 import HeroBackground from './hero-background'
 import TrackDonationForm from './track-donation-form'
 
-export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
   const params = await props.params
 
   const { locale } = params
@@ -45,10 +47,11 @@ export default async function TrackDonationPage() {
             <span className="badge-text">{t('pageTitle')}</span>
           </span>
           <h1 className="mb-6 inline-block rounded-lg bg-black/20 px-6 py-3 font-display text-4xl font-bold text-white shadow-lg backdrop-blur-sm sm:text-5xl lg:text-6xl">
-            {t('title')}
+            {/* font-display 下 badge-text 自动改为上移（见 globals.css） */}
+            <span className="badge-text">{t('title')}</span>
           </h1>
           <p className="inline-block max-w-2xl rounded bg-black/15 px-6 py-3 text-lg font-light text-white shadow-md backdrop-blur-sm sm:text-xl">
-            {t('description')}
+            <span className="badge-text">{t('description')}</span>
           </p>
         </div>
       </div>

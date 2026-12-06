@@ -179,7 +179,8 @@ export default function SectionNav({ sections, activeSectionId, className }: Sec
                     : 'text-gray-500 hover:text-ukraine-blue-600 active:text-ukraine-blue-700'
                 )}
               >
-                {section.label}
+                {/* font-display 下 badge-text 自动改为上移（见 globals.css） */}
+                <span className="badge-text">{section.label}</span>
               </button>
             )
           })}

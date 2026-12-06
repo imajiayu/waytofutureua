@@ -33,11 +33,17 @@ export default function CostsSection({ costs, therapies }: CostsSectionProps) {
         </div>
 
         <div className="overflow-hidden rounded-xl border border-gray-200">
-          {/* Table header */}
-          <div className="grid grid-cols-12 gap-2 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-sky-50 px-3 py-2 text-xs font-semibold text-gray-700">
-            <div className="col-span-6 md:col-span-7">{costs.itemHeader}</div>
-            <div className="col-span-3 text-center md:col-span-2">{costs.sessionsHeader}</div>
-            <div className="col-span-3 text-right">{costs.costHeader}</div>
+          {/* Table header：底边框占 1px，下内边距少 1px 让文字在色带里居中 */}
+          <div className="grid grid-cols-12 gap-2 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-sky-50 px-3 pb-[7px] pt-2 text-xs font-semibold text-gray-700">
+            <div className="col-span-6 md:col-span-7">
+              <span className="badge-text">{costs.itemHeader}</span>
+            </div>
+            <div className="col-span-3 text-center md:col-span-2">
+              <span className="badge-text">{costs.sessionsHeader}</span>
+            </div>
+            <div className="col-span-3 text-right">
+              <span className="badge-text">{costs.costHeader}</span>
+            </div>
           </div>
 
           {/* Rows */}

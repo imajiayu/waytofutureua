@@ -27,7 +27,9 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
 }
 
-export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata(props: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
   const params = await props.params
 
   const { locale } = params
@@ -80,7 +82,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
                 </span>
                 {/* TODO: 义卖市场暂时隐藏，恢复时取消注释
                 <span className="inline-block rounded-full bg-ukraine-blue-600 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-white">
-                  {t('market.label')}
+                  <span className="badge-text">{t('market.label')}</span>
                 </span>
                 */}
               </div>

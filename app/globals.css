@@ -51,10 +51,20 @@ main.min-h-screen:has(> [data-compact-page]) {
     scrollbar-width: none; /* Firefox */
   }
 
-  /* 胶囊徽章 / 按钮文字：基线按 Source Sans 3 的度量计算，回退字体的汉字会偏上约 0.07em，下移补齐 */
+  /* 胶囊徽章 / 按钮 / 色块标题里的文字：汉字来自回退字体，却沿用主字体的基线，在框里不居中。
+     偏移随主字体而定（实测）：Source Sans 3 偏上约 0.06em → 下移；
+     Fraunces（font-display，汉字回退到宋体）偏下约 0.05em → 上移；JetBrains Mono（font-data）基本居中 → 不动 */
   .badge-text:lang(zh) {
     position: relative;
     top: 0.07em;
+  }
+  .font-display .badge-text:lang(zh),
+  .badge-text.font-display:lang(zh) {
+    top: -0.05em;
+  }
+  .font-data .badge-text:lang(zh),
+  .badge-text.font-data:lang(zh) {
+    top: 0;
   }
 }
 

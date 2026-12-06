@@ -28,7 +28,9 @@ export default function ProjectProgressSection({ project, locale }: ProjectProgr
     <div className="overflow-hidden rounded-xl border-2 border-gray-200 bg-white shadow-sm">
       {/* Header */}
       <div className="bg-ukraine-blue-500 px-3 py-2 text-white md:px-4 md:py-3">
-        <h2 className="font-display text-lg font-bold md:text-xl">{t('projectProgress')}</h2>
+        <h2 className="font-display text-lg font-bold md:text-xl">
+          <span className="badge-text">{t('projectProgress')}</span>
+        </h2>
       </div>
 
       {/* Content */}

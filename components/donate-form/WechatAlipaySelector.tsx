@@ -93,7 +93,7 @@ export default function WechatAlipaySelector({
       <div className="text-center">
         <h2 className="mb-2 font-display text-xl font-bold text-gray-900">{t('title')}</h2>
         <p className="inline-block rounded-md bg-ukraine-gold-100 px-3 py-1 text-sm font-semibold text-ukraine-gold-700">
-          {t('subtitle')}
+          <span className="badge-text">{t('subtitle')}</span>
         </p>
       </div>
 
@@ -105,9 +105,7 @@ export default function WechatAlipaySelector({
           <div className="rounded-lg border border-life-200 bg-life-50 p-4">
             <div className="text-center">
               <p className="mb-1 text-sm text-gray-600">{tDonate('payment.total')}</p>
-              <p className="font-data text-3xl font-bold text-life-600">
-                ${amount.toFixed(2)} USD
-              </p>
+              <p className="font-data text-3xl font-bold text-life-600">${amount.toFixed(2)} USD</p>
               {cnyAmount && (
                 <p className="mt-1 text-sm text-gray-500">
                   ≈ ¥{cnyAmount.toFixed(2)} CNY
@@ -147,7 +145,7 @@ export default function WechatAlipaySelector({
         className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-gray-200 bg-white px-6 py-3 font-semibold text-gray-600 transition-all hover:border-gray-300 hover:bg-gray-50"
       >
         <BackIcon className="h-4 w-4" />
-        {t('back')}
+        <span className="badge-text">{t('back')}</span>
       </button>
     </div>
   )

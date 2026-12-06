@@ -243,7 +243,7 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
               className="group/btn relative block w-full overflow-hidden rounded-xl bg-ukraine-gold-500 px-4 py-3 text-center font-semibold text-ukraine-blue-900 shadow-md transition-all duration-300 hover:bg-ukraine-gold-600 hover:shadow-xl"
             >
               <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover/btn:translate-x-full"></div>
-              <span className="relative z-10">{t('viewDetails')}</span>
+              <span className="badge-text relative z-10">{t('viewDetails')}</span>
             </button>
           </div>
         </div>

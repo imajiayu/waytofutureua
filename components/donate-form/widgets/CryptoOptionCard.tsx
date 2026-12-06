@@ -55,7 +55,7 @@ export default function CryptoOptionCard({
             <span className="font-semibold text-gray-900">{currency.name}</span>
             {currency.isStable && (
               <span className="rounded bg-ukraine-blue-100 px-1.5 py-0.5 text-xs text-ukraine-blue-600">
-                {t('stablecoinBadge')}
+                <span className="badge-text">{t('stablecoinBadge')}</span>
               </span>
             )}
           </div>

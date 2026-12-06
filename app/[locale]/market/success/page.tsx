@@ -196,13 +196,13 @@ export default async function MarketSuccessPage({ params, searchParams }: Props)
             href="/market/orders"
             className="rounded-xl bg-ukraine-blue-500 px-6 py-3 text-center font-semibold text-white transition-colors hover:bg-ukraine-blue-600"
           >
-            {t('order.trackOrder')}
+            <span className="badge-text">{t('order.trackOrder')}</span>
           </Link>
           <Link
             href="/market"
             className="rounded-xl border border-gray-300 px-6 py-3 text-center font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
-            {t('success.continueBrowsing')}
+            <span className="badge-text">{t('success.continueBrowsing')}</span>
           </Link>
         </div>
       </div>

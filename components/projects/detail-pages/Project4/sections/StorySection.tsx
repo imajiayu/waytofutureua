@@ -59,7 +59,7 @@ export default function StorySection({ content, onTalentImageClick }: StorySecti
             {/* Activity Label */}
             <div className="absolute bottom-0 left-0 right-0 p-3">
               <span className="inline-block rounded-lg bg-white/95 px-2.5 py-1 text-sm font-medium text-violet-700 shadow-sm backdrop-blur-sm">
-                {talent.activity}
+                <span className="badge-text">{talent.activity}</span>
               </span>
             </div>
           </div>

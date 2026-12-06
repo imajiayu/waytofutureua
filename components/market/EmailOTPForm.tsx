@@ -232,7 +232,7 @@ export default function EmailOTPForm({
             className={s.button}
           >
             {isLoading && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-            {t('sendCode')}
+            <span className="badge-text">{t('sendCode')}</span>
           </button>
         </div>
       ) : (
@@ -270,7 +270,7 @@ export default function EmailOTPForm({
                   className={s.button}
                 >
                   {isLoading && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-                  {t('sendCode')}
+                  <span className="badge-text">{t('sendCode')}</span>
                 </button>
               )}
             </div>
@@ -337,7 +337,7 @@ export default function EmailOTPForm({
                 className={s.button}
               >
                 {isLoading && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-                {t('verify')}
+                <span className="badge-text">{t('verify')}</span>
               </button>
 
               {/* 重发 */}

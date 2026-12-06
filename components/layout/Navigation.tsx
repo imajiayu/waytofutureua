@@ -140,7 +140,7 @@ export default function Navigation() {
                   className="group relative overflow-hidden rounded-lg bg-ukraine-blue-500 px-5 py-2 text-sm font-semibold tracking-wide text-white shadow-md transition-all duration-200 hover:bg-ukraine-blue-600 hover:shadow-lg"
                 >
                   <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-                  <span className="relative z-10">{t('market')}</span>
+                  <span className="badge-text relative z-10">{t('market')}</span>
                 </button>
                 */}
                 <button
@@ -190,7 +190,9 @@ export default function Navigation() {
                       d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"
                     />
                   </svg>
-                  <span>{localeNames[locale as keyof typeof localeNames]}</span>
+                  <span className="badge-text">
+                    {localeNames[locale as keyof typeof localeNames]}
+                  </span>
                   <svg
                     className={`h-4 w-4 text-gray-500 transition-transform ${
                       isDropdownOpen ? 'rotate-180' : ''
@@ -265,7 +267,7 @@ export default function Navigation() {
               className="group relative flex-1 overflow-hidden whitespace-nowrap rounded-lg bg-ukraine-blue-500 px-3 py-2 text-xs font-semibold tracking-wide text-white shadow-md transition-all duration-200 active:bg-ukraine-blue-600"
             >
               <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-              <span className="relative z-10">{t('market')}</span>
+              <span className="badge-text relative z-10">{t('market')}</span>
             </button>
             */}
             <button

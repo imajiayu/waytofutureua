@@ -142,7 +142,7 @@ export default function MarketItemCard({ item, content, onNavigate }: MarketItem
           <div className="relative w-full overflow-hidden rounded-xl bg-ukraine-gold-400 py-2.5 text-center text-sm font-bold tracking-wide text-ukraine-blue-900 transition-all duration-300 group-hover:bg-ukraine-gold-500 group-hover:shadow-md group-hover:shadow-ukraine-gold-400/20">
             <div className="absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
             <span className="relative z-10 flex items-center justify-center gap-1.5">
-              {t('sale.viewDetails')}
+              <span className="badge-text">{t('sale.viewDetails')}</span>
               <svg
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 fill="none"
@@ -161,7 +161,7 @@ export default function MarketItemCard({ item, content, onNavigate }: MarketItem
         ) : (
           <div className="w-full rounded-xl bg-ukraine-blue-50 py-2.5 text-center text-sm font-semibold text-ukraine-blue-600 transition-colors duration-200 group-hover:bg-ukraine-blue-100">
             <span className="flex items-center justify-center gap-1.5">
-              {t('sale.viewDetails')}
+              <span className="badge-text">{t('sale.viewDetails')}</span>
               <svg
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 fill="none"

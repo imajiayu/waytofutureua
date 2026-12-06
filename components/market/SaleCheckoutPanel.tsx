@@ -276,7 +276,7 @@ export default function SaleCheckoutPanel({ item, locale }: SaleCheckoutPanelPro
                 disabled={isSubmitting}
                 className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium text-gray-600 transition-all hover:border-gray-300 hover:bg-gray-50"
               >
-                {t('common.back')}
+                <span className="badge-text">{t('common.back')}</span>
               </button>
               <button
                 onClick={handleCheckout}
@@ -284,7 +284,10 @@ export default function SaleCheckoutPanel({ item, locale }: SaleCheckoutPanelPro
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-ukraine-blue-500 py-3 font-semibold text-white shadow-lg shadow-ukraine-blue-500/20 transition-all hover:bg-ukraine-blue-600 hover:shadow-ukraine-blue-500/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSubmitting && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-                {t('checkout.pay')} — {formatMarketPrice(price * quantity, item.currency)}
+                <span>
+                  <span className="badge-text">{t('checkout.pay')}</span> —{' '}
+                  {formatMarketPrice(price * quantity, item.currency)}
+                </span>
               </button>
             </div>
           )}

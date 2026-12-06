@@ -85,12 +85,12 @@ export default function SearchForm({
           {loading ? (
             <>
               <div className="relative z-10 h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-              <span className="relative z-10">{t('form.searching')}</span>
+              <span className="badge-text relative z-10">{t('form.searching')}</span>
             </>
           ) : (
             <>
               <SearchIcon className="relative z-10 h-5 w-5" />
-              <span className="relative z-10">{t('form.submit')}</span>
+              <span className="badge-text relative z-10">{t('form.submit')}</span>
             </>
           )}
         </button>

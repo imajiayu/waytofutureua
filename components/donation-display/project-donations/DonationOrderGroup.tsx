@@ -96,7 +96,7 @@ export default function DonationOrderGroup({ group, locale, onViewResult }: Prop
               className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ukraine-blue-500 px-3 py-1 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ukraine-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ukraine-blue-500"
             >
               <ImageIcon className="h-4 w-4" />
-              {t('clickToViewResult')}
+              <span className="badge-text">{t('clickToViewResult')}</span>
             </button>
           )}
         </div>

@@ -115,13 +115,13 @@ export default function RefundConfirmationDialog({
             onClick={onCancel}
             className="flex-1 rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200"
           >
-            {t('refundDialog.cancel')}
+            <span className="badge-text">{t('refundDialog.cancel')}</span>
           </button>
           <button
             onClick={() => onConfirm(orderReference)}
             className="flex-1 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-orange-700"
           >
-            {t('refundDialog.confirm')}
+            <span className="badge-text">{t('refundDialog.confirm')}</span>
           </button>
         </div>
       </div>

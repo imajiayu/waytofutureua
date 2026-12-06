@@ -37,22 +37,23 @@ export default function FinancialSection({ content, onReportClick }: FinancialSe
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50">
               <th className="p-2 text-left font-semibold text-gray-600">
-                {t('project0.financial.year')}
+                <span className="badge-text">{t('project0.financial.year')}</span>
               </th>
-              <th className="p-2 text-center font-semibold text-gray-600">
-                {t('project0.financial.staff')}
+              {/* 该列正文是窄徽章，中文两个字会被挤成两行 */}
+              <th className="whitespace-nowrap p-2 text-center font-semibold text-gray-600">
+                <span className="badge-text">{t('project0.financial.staff')}</span>
               </th>
               <th className="p-2 text-right font-semibold text-red-500">
-                {t('project0.financial.expenses')}
+                <span className="badge-text">{t('project0.financial.expenses')}</span>
               </th>
               <th className="p-2 text-right font-semibold text-emerald-500">
-                {t('project0.financial.donations')}
+                <span className="badge-text">{t('project0.financial.donations')}</span>
               </th>
               <th className="p-2 text-right font-semibold text-ukraine-blue-500">
-                {t('project0.financial.government')}
+                <span className="badge-text">{t('project0.financial.government')}</span>
               </th>
               <th className="p-2 text-right font-semibold text-orange-500">
-                {t('project0.financial.deficit')}
+                <span className="badge-text">{t('project0.financial.deficit')}</span>
               </th>
             </tr>
           </thead>

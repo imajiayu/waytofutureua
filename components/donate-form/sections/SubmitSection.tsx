@@ -23,7 +23,7 @@ export default function SubmitSection({ isCreating, projectStatus }: Props) {
       }`}
     >
       <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-      <span className="relative z-10">
+      <span className="badge-text relative z-10">
         {projectStatus !== 'active' ? t('formCard.projectEnded') : t('submit')}
       </span>
     </button>

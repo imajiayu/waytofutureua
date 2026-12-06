@@ -92,7 +92,9 @@ function CategoryRows({ item, isFirst }: { item: BundleItem; isFirst: boolean })
               <span className="inline-block rounded-full bg-christmas-pine/10 px-2 py-0.5 text-[10px] font-bold text-christmas-pine">
                 ×{row.qty}
                 {row.qtyUnit && (
-                  <span className="ml-0.5 font-normal text-christmas-pine/65">{row.qtyUnit}</span>
+                  <span className="badge-text ml-0.5 font-normal text-christmas-pine/65">
+                    {row.qtyUnit}
+                  </span>
                 )}
               </span>
             </div>

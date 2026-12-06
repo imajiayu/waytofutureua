@@ -64,7 +64,7 @@ export default function DonorCommentList({ initialPage, locale }: DonorCommentLi
             disabled={loading}
             className="rounded-lg border border-gray-300 px-6 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-ukraine-blue-500 hover:text-ukraine-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? t('loading') : t('loadMore')}
+            <span className="badge-text">{loading ? t('loading') : t('loadMore')}</span>
           </button>
           {loadFailed && <p className="mt-2 text-sm text-red-600">{t('loadFailed')}</p>}
         </div>

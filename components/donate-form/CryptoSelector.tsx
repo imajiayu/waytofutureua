@@ -170,7 +170,7 @@ export default function CryptoSelector({
           onClick={onBack}
           className="w-full rounded-lg border-2 border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition-all hover:bg-gray-50"
         >
-          {t('cryptoSelector.back')}
+          <span className="badge-text">{t('cryptoSelector.back')}</span>
         </button>
       </div>
     )
@@ -230,7 +230,7 @@ export default function CryptoSelector({
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
-            {t(`cryptoSelector.filter.${filter}`)}
+            <span className="badge-text">{t(`cryptoSelector.filter.${filter}`)}</span>
           </button>
         ))}
       </div>
@@ -354,7 +354,7 @@ export default function CryptoSelector({
               d="M15 19l-7-7 7-7"
             />
           </svg>
-          {t('cryptoSelector.back')}
+          <span className="badge-text">{t('cryptoSelector.back')}</span>
         </button>
       </div>
     </div>

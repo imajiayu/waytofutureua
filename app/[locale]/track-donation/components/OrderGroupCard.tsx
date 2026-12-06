@@ -196,7 +196,7 @@ export default function OrderGroupCard({
                       onClick={() => onViewResult(donation.donation_public_id)}
                     >
                       <CheckCircle2Icon className="h-3.5 w-3.5" />
-                      {t('actions.viewResult')}
+                      <span className="badge-text">{t('actions.viewResult')}</span>
                       <ArrowRightIcon className="h-3.5 w-3.5" />
                     </button>
                   )}
@@ -224,11 +224,11 @@ export default function OrderGroupCard({
               {isRefunding ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-orange-700 border-t-transparent"></div>
-                  {t('form.processing')}
+                  <span className="badge-text">{t('form.processing')}</span>
                 </>
               ) : (
                 <>
-                  {t('actions.requestRefund')}
+                  <span className="badge-text">{t('actions.requestRefund')}</span>
                   <ArrowRightIcon className="h-4 w-4" />
                 </>
               )}

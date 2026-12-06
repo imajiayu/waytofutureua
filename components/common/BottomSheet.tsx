@@ -212,7 +212,7 @@ export default function BottomSheet({
             onClick={toggleSheet}
           >
             <ChevronUpIcon className="h-6 w-6 flex-shrink-0 text-ukraine-blue-900" />
-            <span className="whitespace-nowrap text-lg font-bold text-ukraine-blue-900">
+            <span className="badge-text whitespace-nowrap text-lg font-bold text-ukraine-blue-900">
               {minimizedHint}
             </span>
             {!minimizedSecondaryAction && (
@@ -229,7 +229,7 @@ export default function BottomSheet({
               )}
               onClick={minimizedSecondaryAction.onClick}
             >
-              {minimizedSecondaryAction.label}
+              <span className="badge-text">{minimizedSecondaryAction.label}</span>
             </button>
           )}
         </div>
