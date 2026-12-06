@@ -86,13 +86,15 @@ export default function SectionNav({ sections, activeSectionId, className }: Sec
   }, [displayActiveId, sections, hasInitialized])
 
   // Auto-scroll the active pill into view
+  // 只横向滚动胶囊容器本身，不用 pill.scrollIntoView：后者会连带滚动整个页面，
+  // 打断页面上正在进行的平滑滚动（如移动端底栏「捐赠记录」跳转途中经过各区块时）
   useEffect(() => {
     if (!displayActiveId) return
     const pill = pillRefs.current.get(displayActiveId)
-    if (pill && scrollContainerRef.current) {
-      pill.scrollIntoView({
-        inline: 'center',
-        block: 'nearest',
+    const container = scrollContainerRef.current
+    if (pill && container) {
+      container.scrollTo({
+        left: pill.offsetLeft - (container.clientWidth - pill.offsetWidth) / 2,
         behavior: 'smooth',
       })
     }

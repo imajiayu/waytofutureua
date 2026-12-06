@@ -137,7 +137,7 @@ export default function MarketOrderList({ itemId }: Props) {
                       <span
                         className={`rounded px-2 py-0.5 text-xs font-medium ${colors.bg} ${colors.text}`}
                       >
-                        {tMarket(`status.${order.status}`)}
+                        <span className="badge-text">{tMarket(`status.${order.status}`)}</span>
                       </span>
                     )}
                   </td>
@@ -189,7 +189,7 @@ export default function MarketOrderList({ itemId }: Props) {
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-medium ${colors.bg} ${colors.text}`}
                   >
-                    {tMarket(`status.${order.status}`)}
+                    <span className="badge-text">{tMarket(`status.${order.status}`)}</span>
                   </span>
                 )}
               </div>

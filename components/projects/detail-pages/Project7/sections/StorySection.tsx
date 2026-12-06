@@ -85,7 +85,7 @@ function EventList({ event }: { event: TimelineEvent }) {
             key={i}
             className="rounded-full border border-teal-100 bg-teal-50/70 px-2.5 py-1 text-xs font-medium text-teal-900"
           >
-            {item}
+            <span className="badge-text">{item}</span>
           </li>
         ))}
       </ul>

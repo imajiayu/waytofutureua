@@ -38,7 +38,7 @@ export default function DonationIdsList({ donations, locale, t }: DonationIdsLis
           </div>
           <div className="flex-1">
             <div className="mb-2 inline-block rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
-              {t('important')}
+              <span className="badge-text">{t('important')}</span>
             </div>
             <h3 className="mb-1 font-display text-lg font-bold text-gray-900">
               {t('saveIdsTitle')}

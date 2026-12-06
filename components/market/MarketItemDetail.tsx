@@ -103,7 +103,7 @@ export default function MarketItemDetail({ item, locale }: MarketItemDetailProps
         <span
           className={`ml-2 inline-flex items-center rounded-full px-3 py-1 align-[0.12em] text-sm font-semibold shadow-sm ${colors.bg} ${colors.text}`}
         >
-          {t(labelKey)}
+          <span className="badge-text">{t(labelKey)}</span>
         </span>
       </h1>
 

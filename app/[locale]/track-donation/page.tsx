@@ -42,7 +42,7 @@ export default async function TrackDonationPage() {
 
         <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 text-center">
           <span className="mb-6 inline-block rounded-full border border-white/30 bg-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-white shadow-lg backdrop-blur-sm">
-            {t('pageTitle')}
+            <span className="badge-text">{t('pageTitle')}</span>
           </span>
           <h1 className="mb-6 inline-block rounded-lg bg-black/20 px-6 py-3 font-display text-4xl font-bold text-white shadow-lg backdrop-blur-sm sm:text-5xl lg:text-6xl">
             {t('title')}

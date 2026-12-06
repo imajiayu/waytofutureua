@@ -135,7 +135,9 @@ export default function ExpenseTableSection({
                   </div>
                   <div className="col-span-3 text-center md:col-span-2">
                     <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
-                      {total.items} {t('items')}
+                      <span className="badge-text">
+                        {total.items} {t('items')}
+                      </span>
                     </span>
                   </div>
                   <div className="col-span-4 text-right">

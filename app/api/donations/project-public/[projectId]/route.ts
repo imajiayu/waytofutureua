@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
 
+import { groupDonationsByOrder } from '@/lib/donation-order-groups'
 import { logger } from '@/lib/logger'
 import { createServerClient } from '@/lib/supabase/server'
+
+const MAX_ROWS = 200
+const MAX_ORDERS = 30
 
 /**
  * Secure Public API for Project Donations
@@ -26,12 +30,12 @@ export async function GET(request: Request, props: { params: Promise<{ projectId
     const supabase = await createServerClient()
 
     // Fetch from secure view with obfuscated emails
-    const { data: donations, error } = await supabase
+    const { data: rows, error } = await supabase
       .from('public_project_donations')
       .select('*')
       .eq('project_id', projectIdNum)
       .order('donated_at', { ascending: false })
-      .limit(50)
+      .limit(MAX_ROWS)
 
     if (error) {
       logger.error('API', 'Error fetching project donations', {
@@ -41,7 +45,12 @@ export async function GET(request: Request, props: { params: Promise<{ projectId
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
     }
 
-    return NextResponse.json(donations || [])
+    // One order spans one row per unit: cut on order boundaries so no order is listed half.
+    const groups = groupDonationsByOrder(rows ?? [])
+    // Hitting the row cap may have cut the oldest order short — drop it.
+    if (rows?.length === MAX_ROWS && groups.length > 1) groups.pop()
+
+    return NextResponse.json(groups.slice(0, MAX_ORDERS).flat())
   } catch (error) {
     logger.errorWithStack('API', 'Unexpected error in project donations', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

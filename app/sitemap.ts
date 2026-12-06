@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '',
     '/donate',
     '/track-donation',
+    '/comments',
     '/market',
     '/privacy-policy',
     '/public-agreement',

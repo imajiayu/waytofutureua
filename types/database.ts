@@ -167,6 +167,50 @@ export type Database = {
           },
         ]
       }
+      donor_comments: {
+        Row: {
+          content: string
+          created_at: string
+          display_name: string
+          donor_email: string
+          id: number
+          is_featured: boolean
+          is_hidden: boolean
+          updated_at: string
+          verified_donation_id: number | null
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          display_name: string
+          donor_email: string
+          id?: number
+          is_featured?: boolean
+          is_hidden?: boolean
+          updated_at?: string
+          verified_donation_id?: number | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          display_name?: string
+          donor_email?: string
+          id?: number
+          is_featured?: boolean
+          is_hidden?: boolean
+          updated_at?: string
+          verified_donation_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "donor_comments_verified_donation_id_fkey"
+            columns: ["verified_donation_id"]
+            isOneToOne: false
+            referencedRelation: "donations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_subscriptions: {
         Row: {
           email: string
@@ -523,6 +567,33 @@ export type Database = {
         }
         Relationships: []
       }
+      public_donor_comments: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          display_name: string | null
+          id: number | null
+          is_featured: boolean | null
+          projects: Json | null
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: number | null
+          is_featured?: boolean | null
+          projects?: never
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: number | null
+          is_featured?: boolean | null
+          projects?: never
+        }
+        Relationships: []
+      }
       public_project_donations: {
         Row: {
           amount: number | null
@@ -639,9 +710,22 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
+      mark_donation_widget_failed: {
+        Args: { p_order_reference: string }
+        Returns: number
+      }
       restore_stock: {
         Args: { p_item_id: number; p_quantity: number }
         Returns: undefined
+      }
+      submit_donor_comment: {
+        Args: {
+          p_content: string
+          p_display_name: string
+          p_donation_public_id: string
+          p_email: string
+        }
+        Returns: number
       }
       unsubscribe_email: { Args: { p_email: string }; Returns: boolean }
       upsert_email_subscription: {

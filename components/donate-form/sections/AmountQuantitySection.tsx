@@ -51,7 +51,10 @@ export default function AmountQuantitySection(props: Props) {
     return (
       <div>
         <label htmlFor="donation-amount" className="mb-2 block text-sm font-medium">
-          {t('amount.label')} *
+          {t('amount.label')}{' '}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
         </label>
         <div className="mb-3 grid grid-cols-4 gap-2">
           {AMOUNT_OPTIONS.map((amount) => (
@@ -143,7 +146,10 @@ export default function AmountQuantitySection(props: Props) {
   return (
     <div>
       <label htmlFor="donation-quantity" className="mb-2 block text-sm font-medium">
-        {t('quantity.label')} *
+        {t('quantity.label')}{' '}
+        <span className="text-red-600" aria-hidden="true">
+          *
+        </span>
       </label>
       <div className="mb-3 grid grid-cols-4 gap-2">
         {QUANTITY_OPTIONS.map((num) => (

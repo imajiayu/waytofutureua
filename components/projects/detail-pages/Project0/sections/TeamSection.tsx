@@ -70,7 +70,7 @@ export default function TeamSection({ content, employerImages, onImageClick }: T
             key={idx}
             className="cursor-default rounded-full border border-slate-200 bg-gradient-to-br from-slate-50 to-slate-100 px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-ukraine-blue-300 hover:bg-ukraine-blue-50 md:text-sm"
           >
-            {member}
+            <span className="badge-text">{member}</span>
           </span>
         ))}
       </div>

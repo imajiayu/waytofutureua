@@ -3,27 +3,18 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
+import { getOrderGroupKey, groupDonationsByOrder } from '@/lib/donation-order-groups'
 import { clientLogger } from '@/lib/logger-client'
+import type { AppLocale } from '@/types'
 
 import DonationResultViewer from './DonationResultViewer'
-import DonationCardMobile from './project-donations/DonationCardMobile'
-import DonationTableDesktop from './project-donations/DonationTableDesktop'
+import DonationOrderGroup from './project-donations/DonationOrderGroup'
 import type { ProjectDonation } from './project-donations/types'
 
 interface ProjectDonationListProps {
   projectId: number | null
   projectName: string
   locale?: string
-}
-
-const groupDonationsByOrder = (donations: ProjectDonation[]): ProjectDonation[][] => {
-  const groups: { [key: string]: ProjectDonation[] } = {}
-  donations.forEach((donation) => {
-    const orderId = donation.order_id
-    if (!groups[orderId]) groups[orderId] = []
-    groups[orderId].push(donation)
-  })
-  return Object.values(groups)
 }
 
 export default function ProjectDonationList({
@@ -110,20 +101,19 @@ export default function ProjectDonationList({
         {t('title')}
       </h2>
 
-      <DonationTableDesktop
-        donationGroups={donationGroups}
-        locale={locale}
-        onViewResult={setViewResultDonationId}
-      />
-
-      <DonationCardMobile
-        donationGroups={donationGroups}
-        locale={locale}
-        onViewResult={setViewResultDonationId}
-      />
+      <ul>
+        {donationGroups.map((group) => (
+          <DonationOrderGroup
+            key={getOrderGroupKey(group[0])}
+            group={group}
+            locale={locale as AppLocale}
+            onViewResult={setViewResultDonationId}
+          />
+        ))}
+      </ul>
 
       {donations.length > 0 && (
-        <div className="mt-4 text-center text-sm font-medium text-gray-600">
+        <div className="mt-6 text-center text-sm font-medium text-gray-600">
           {t('totalDonations', { count: donations.length })}
         </div>
       )}

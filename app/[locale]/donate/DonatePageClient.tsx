@@ -55,7 +55,10 @@ const ProjectDonationList = dynamic(
 import { useBidirectionalSticky } from '@/lib/hooks/useBidirectionalSticky'
 import { useHideAtFooter } from '@/lib/hooks/useHideAtFooter'
 import { getTranslatedText } from '@/lib/i18n-utils'
+import { scrollToElementByIdTracked } from '@/lib/scroll-to-section'
 import type { AppLocale } from '@/types'
+
+const DONATION_LIST_ID = 'project-donations'
 
 // P2 优化: 动态加载 BottomSheet 组件（仅移动端使用）
 const BottomSheet = dynamic(() => import('@/components/common/BottomSheet'), {
@@ -170,6 +173,10 @@ export default function DonatePageClient({
     }
   }, [selectedProjectId])
 
+  // 移动端底栏「捐赠记录」和桌面端表单头部「查看捐赠记录」共用：滚到页面底部的近期捐赠列表
+  // （列表容器的 scroll-mt 留出吸顶导航的高度）
+  const scrollToDonations = useCallback(() => scrollToElementByIdTracked(DONATION_LIST_ID), [])
+
   // Callback to update all projects stats
   const handleProjectsUpdate = (updatedProjects: ProjectStats[]) => {
     setProjects(updatedProjects)
@@ -218,6 +225,15 @@ export default function DonatePageClient({
                     onProjectsUpdate={handleProjectsUpdate}
                     donorInfo={donorInfo}
                     updateDonorInfo={updateDonorInfo}
+                    headerAction={
+                      <button
+                        type="button"
+                        onClick={scrollToDonations}
+                        className="flex w-32 items-center justify-center bg-ukraine-blue-500 px-3 text-center text-sm font-semibold leading-tight text-white transition-colors hover:bg-ukraine-blue-600"
+                      >
+                        {t('viewDonationListButton')}
+                      </button>
+                    }
                   />
                 </div>
               </div>
@@ -232,6 +248,10 @@ export default function DonatePageClient({
                 minimizedHint={t('donateNowButton')}
                 hideWhenMinimized={hideSheetAtBottom}
                 expandTrigger={expandSheetTrigger}
+                minimizedSecondaryAction={{
+                  label: t('viewDonationsButton'),
+                  onClick: scrollToDonations,
+                }}
               >
                 <div className="px-4 pb-4 pt-1">
                   <DonationFormCard
@@ -288,11 +308,14 @@ export default function DonatePageClient({
 
         {/* Project Donations List */}
         {selectedProjectId !== null && selectedProject && (
-          <div className="mt-8 md:mt-12">
+          <div id={DONATION_LIST_ID} className="mt-8 scroll-mt-36 md:mt-12 md:scroll-mt-24">
             <ProjectDonationList
               key={`donations-${selectedProjectId}`}
               projectId={selectedProjectId}
-              projectName={getTranslatedText(selectedProject.project_name_i18n, locale as AppLocale)}
+              projectName={getTranslatedText(
+                selectedProject.project_name_i18n,
+                locale as AppLocale
+              )}
               locale={locale}
             />
           </div>

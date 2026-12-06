@@ -81,6 +81,12 @@ export default function Navigation() {
     router.push('/track-donation')
   }
 
+  const handleCommentsClick = () => {
+    if (pathname === '/comments') return
+    setIsNavigating(true)
+    router.push('/comments')
+  }
+
   // TODO: 义卖市场暂时隐藏，恢复时取消注释
   // const handleMarketClick = () => {
   //   if (pathname === '/market') return
@@ -137,6 +143,13 @@ export default function Navigation() {
                   <span className="relative z-10">{t('market')}</span>
                 </button>
                 */}
+                <button
+                  onClick={handleCommentsClick}
+                  onMouseEnter={() => router.prefetch('/comments')}
+                  className="rounded-lg border-2 border-gray-300 bg-white px-5 py-2 text-sm font-semibold tracking-wide text-gray-700 transition-all duration-200 hover:border-ukraine-blue-300 hover:bg-ukraine-blue-50 hover:text-ukraine-blue-700"
+                >
+                  {t('comments')}
+                </button>
                 <button
                   onClick={handleTrackDonation}
                   onMouseEnter={() => router.prefetch('/track-donation')}
@@ -255,6 +268,14 @@ export default function Navigation() {
               <span className="relative z-10">{t('market')}</span>
             </button>
             */}
+            <button
+              onClick={handleCommentsClick}
+              onMouseEnter={() => router.prefetch('/comments')}
+              className="flex-1 whitespace-nowrap rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-xs font-semibold tracking-wide text-gray-700 transition-all duration-200 active:border-ukraine-blue-300 active:bg-ukraine-blue-50 active:text-ukraine-blue-700"
+            >
+              {/* 移动端三个按钮并排，360px 宽时完整标签会溢出，用短标签 */}
+              {t('commentsShort')}
+            </button>
             <button
               onClick={handleTrackDonation}
               onMouseEnter={() => router.prefetch('/track-donation')}

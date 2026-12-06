@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons'
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock'
+import { cn } from '@/lib/utils'
 
 interface BottomSheetProps {
   isOpen: boolean
@@ -14,12 +15,15 @@ interface BottomSheetProps {
   minimizedHint: string // Text to show when minimized
   hideWhenMinimized?: boolean // Hide completely when minimized (to show footer)
   expandTrigger?: number // Increment to trigger expand (used for external control)
+  /** 收起态金色按钮右侧的窄按钮（如捐赠页「捐赠记录」），不传则金色按钮占满整行 */
+  minimizedSecondaryAction?: { label: string; onClick: () => void }
 }
 
 // Constants
 const NAV_BAR_HEIGHT = 64 // px - height of navigation bar
 const MINIMIZED_HEIGHT = 64 // px - height of minimized button bar
 const DRAG_THRESHOLD_RATIO = 0.1 // 10% of viewport height
+const CTA_SHADOW = 'shadow-[0_4px_20px_-4px_rgba(0,0,0,0.2)]'
 
 export default function BottomSheet({
   isOpen,
@@ -30,6 +34,7 @@ export default function BottomSheet({
   minimizedHint,
   hideWhenMinimized = false,
   expandTrigger,
+  minimizedSecondaryAction,
 }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const [currentSnap, setCurrentSnap] = useState(0) // Start minimized
@@ -188,22 +193,46 @@ export default function BottomSheet({
     <>
       {/* CTA Button - 在 Liquid Glass 上方，使用 calc 额外偏移 */}
       {isMinimized && !shouldHide && (
-        <button
-          type="button"
-          className="fixed left-0 right-0 z-40 cursor-pointer select-none border-none bg-transparent p-0"
-          onClick={toggleSheet}
+        <div
+          className="fixed left-4 right-4 z-40 flex gap-2"
           style={{
             // iOS 26 Liquid Glass 地址栏比 safe-area 更高
             // 使用 calc 在 safe-area 基础上额外偏移 20px
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)',
           }}
         >
-          <div className="mx-4 flex items-center justify-center gap-3 rounded-3xl bg-ukraine-gold-500 px-6 py-4 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.2)]">
-            <ChevronUpIcon className="h-6 w-6 text-ukraine-blue-900" />
-            <span className="text-lg font-bold text-ukraine-blue-900">{minimizedHint}</span>
-            <ChevronUpIcon className="h-6 w-6 text-ukraine-blue-900" />
-          </div>
-        </button>
+          <button
+            type="button"
+            className={cn(
+              'flex min-w-0 flex-1 cursor-pointer select-none items-center justify-center rounded-3xl bg-ukraine-gold-500 py-4',
+              CTA_SHADOW,
+              // 右侧有按钮时宽度不够，乌克兰语长文案在 360px 屏放不下两侧箭头，只留左侧一个
+              minimizedSecondaryAction ? 'gap-2 px-4' : 'gap-3 px-6'
+            )}
+            onClick={toggleSheet}
+          >
+            <ChevronUpIcon className="h-6 w-6 flex-shrink-0 text-ukraine-blue-900" />
+            <span className="whitespace-nowrap text-lg font-bold text-ukraine-blue-900">
+              {minimizedHint}
+            </span>
+            {!minimizedSecondaryAction && (
+              <ChevronUpIcon className="h-6 w-6 flex-shrink-0 text-ukraine-blue-900" />
+            )}
+          </button>
+
+          {minimizedSecondaryAction && (
+            <button
+              type="button"
+              className={cn(
+                'flex flex-shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-3xl bg-ukraine-blue-500 px-4 text-sm font-bold text-white active:bg-ukraine-blue-600',
+                CTA_SHADOW
+              )}
+              onClick={minimizedSecondaryAction.onClick}
+            >
+              {minimizedSecondaryAction.label}
+            </button>
+          )}
+        </div>
       )}
 
       {/* Sheet - 展开时覆盖屏幕，收起时向下滑出 */}

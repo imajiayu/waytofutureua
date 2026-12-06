@@ -48,3 +48,5 @@ supabase/.temp
 sentry.properties
 
 /v2接口
+# Superpowers brainstorming mockups
+.superpowers/

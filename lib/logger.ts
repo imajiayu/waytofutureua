@@ -29,6 +29,7 @@ export type LogCategory =
   | 'AUTH'
   | 'EMAIL'
   | 'SUBSCRIPTION'
+  | 'COMMENT'
   // Infrastructure
   | 'MEDIA'
   | 'MEDIA:CLOUDINARY'

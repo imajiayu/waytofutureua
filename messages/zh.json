@@ -48,6 +48,8 @@
     "donate": "捐赠",
     "market": "慈善市集",
     "trackDonation": "查询捐赠",
+    "comments": "捐赠者评论",
+    "commentsShort": "评论",
     "language": {
       "label": "语言",
       "en": "English",
@@ -302,6 +304,8 @@
     "noProjectSelected": "请在上方选择一个项目以继续",
     "scrollToViewAll": "滚动查看所有项目",
     "donateNowButton": "立即捐赠",
+    "viewDonationsButton": "捐赠记录",
+    "viewDonationListButton": "查看捐赠记录",
     "detailsComingSoon": "项目详情即将发布。",
     "trackDonationTitle": "追踪您的捐款",
     "trackDonationDescription": "以完全透明和实时更新的方式跟踪您的捐款从支付到完成的整个过程",
@@ -375,10 +379,7 @@
     },
     "tip": {
       "title": "赞助我们的康复中心",
-      "description": "帮助我们维持运营，为战争受害者免费提供康复服务",
-      "patientsServed": "服务患者数",
-      "avgCostPerPatient": "平均每位患者支出",
-      "asOfDate": "截至 2026年1月1日",
+      "summary": "康复中心为战争伤者免费提供康复治疗，截至 2026 年 1 月 1 日已服务 1,600 余名患者，人均支出约 $1,000。",
       "viewDetails": "查看项目详情",
       "optional": "可选",
       "placeholder": "输入自定义金额（例如：5.5）",
@@ -660,7 +661,8 @@
     },
     "actions": {
       "viewResult": "查看结果",
-      "requestRefund": "申请退款"
+      "requestRefund": "申请退款",
+      "writeComment": "发表评论"
     },
     "refundDialog": {
       "title": "申请退款",
@@ -689,7 +691,49 @@
       "refundDeclined": "支付平台拒绝了退款请求。请联系客服寻求帮助。",
       "refundApiError": "退款处理失败，请稍后重试或联系客服。"
     },
-    "noDonationsFound": "未找到捐赠记录"
+    "noDonationsFound": "未找到捐赠记录",
+    "commentPrompt": "已完成支付的捐赠者可以在「捐赠者评论」页面发表评论。"
+  },
+  "donorComments": {
+    "pageTitle": "捐赠者评论",
+    "title": "捐赠者评论",
+    "description": "本页评论均由在本站完成支付的捐赠者发表，每条评论旁列出了评论者捐赠过的项目。",
+    "form": {
+      "title": "发表评论",
+      "hint": "请使用捐赠时填写的邮箱和任意一个捐赠ID验证身份。捐赠ID可在支付成功邮件中找到。邮箱不会公开显示。",
+      "email": "邮箱地址",
+      "emailPlaceholder": "捐赠时填写的邮箱",
+      "donationId": "捐赠ID",
+      "donationIdPlaceholder": "例如：1-A1B2C3",
+      "displayName": "显示名称",
+      "displayNamePlaceholder": "姓名或昵称",
+      "content": "评论内容",
+      "contentPlaceholder": "请输入评论内容",
+      "charCount": "{count}/{max}",
+      "publishNotice": "评论提交后立即公开。如需删除，请与我们联系。",
+      "submit": "发表评论",
+      "submitting": "提交中...",
+      "success": "评论已发表。"
+    },
+    "errors": {
+      "invalid_input": "请填写所有字段，并注意字数限制。",
+      "rate_limited": "提交次数过多，请稍后再试。",
+      "verification_failed": "邮箱与捐赠ID不匹配，或该笔捐赠尚未支付成功。",
+      "daily_limit": "同一邮箱每天最多发表 3 条评论，请明天再试。",
+      "failed": "提交失败，请稍后重试。"
+    },
+    "list": {
+      "verified": "已验证捐赠者",
+      "donatedTo": "捐赠项目：",
+      "empty": "暂无评论。",
+      "loadMore": "加载更多",
+      "loading": "加载中...",
+      "loadFailed": "加载失败，请重试。"
+    },
+    "featured": {
+      "title": "捐赠者的话",
+      "viewAll": "查看全部评论"
+    }
   },
   "donationStatusFlow": {
     "title": "捐赠流程",
@@ -730,21 +774,11 @@
   "projectDonationList": {
     "title": "近期捐赠记录",
     "noDonations": "该项目暂无捐赠记录。成为第一个捐赠者吧！",
-    "columns": {
-      "email": "捐赠者邮箱",
-      "donationId": "捐赠ID",
-      "amount": "金额",
-      "time": "日期",
-      "updatedAt": "最后更新",
-      "status": "状态",
-      "action": "操作"
-    },
-    "actions": {
-      "viewResult": "查看结果"
-    },
     "totalDonations": "共 {count} 条捐赠记录",
-    "groupIndicator": "{count} 笔",
-    "emailLabel": "邮箱："
+    "units": "{count} 份",
+    "unitBreakdown": "{count} × {amount}",
+    "clickToViewResult": "点击查看结果",
+    "viewResultFor": "查看 {id} 的结果"
   },
   "donationResult": {
     "title": "捐赠结果",
@@ -792,7 +826,8 @@
     "trackDonationDescription": "实时追踪您在 Way to Future UA 的捐赠进度：从支付到交付的每一步都有照片更新，捐赠完成前可随时申请退款。",
     "logoAlt": "WAY 标志",
     "orgDescription": "Way to Future UA 是一家位于乌克兰第聂伯罗的注册慈善基金会，运营康复中心，致力于帮助战争受害者重建生活。",
-    "titleSuffix": "乌克兰第聂伯罗慈善基金会"
+    "titleSuffix": "乌克兰第聂伯罗慈善基金会",
+    "commentsDescription": "在 Way to Future UA 完成捐赠的捐赠者发表的评论，并列出每位评论者支持过的项目。"
   },
   "privacyPolicy": {
     "title": "隐私政策",

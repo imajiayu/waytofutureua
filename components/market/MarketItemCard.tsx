@@ -76,7 +76,7 @@ export default function MarketItemCard({ item, content, onNavigate }: MarketItem
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-semibold ${colors.bg} ${colors.text} shadow-sm`}
           >
-            {t(labelKey)}
+            <span className="badge-text">{t(labelKey)}</span>
           </span>
         </div>
 

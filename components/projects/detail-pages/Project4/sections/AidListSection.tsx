@@ -233,7 +233,9 @@ export default function AidListSection({
             <div className="col-span-5 font-display font-bold md:col-span-6">{t('total')}</div>
             <div className="col-span-3 text-center md:col-span-2">
               <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
-                {aidData.totalV2.items} {t('items')}
+                <span className="badge-text">
+                  {aidData.totalV2.items} {t('items')}
+                </span>
               </span>
             </div>
             <div className="col-span-4 text-right">

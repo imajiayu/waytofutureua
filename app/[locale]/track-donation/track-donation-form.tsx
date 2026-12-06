@@ -7,7 +7,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { requestRefund, trackDonations } from '@/app/actions/track-donation'
 import { SearchIcon } from '@/components/icons'
-import { canRequestRefund, type DonationStatus } from '@/lib/donation-status'
+import GlobalLoadingSpinner from '@/components/layout/GlobalLoadingSpinner'
+import { usePathname, useRouter } from '@/i18n/navigation'
+import { canRequestRefund, type DonationStatus, SUCCESS_STATUSES } from '@/lib/donation-status'
+import { DONOR_COMMENT_PREFILL_KEY, type DonorCommentPrefill } from '@/lib/donor-comments'
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock'
 import { clientLogger } from '@/lib/logger-client'
 
@@ -39,6 +42,13 @@ export default function TrackDonationForm({ locale }: Props) {
   const [confirmRefundId, setConfirmRefundId] = useState<string | null>(null)
   const [viewResultDonationId, setViewResultDonationId] = useState<string | null>(null)
   const [refundErrors, setRefundErrors] = useState<Record<string, string>>({})
+  const router = useRouter()
+  const pathname = usePathname()
+  const [isNavigating, setIsNavigating] = useState(false)
+
+  useEffect(() => {
+    setIsNavigating(false)
+  }, [pathname])
 
   // 用于追踪上次自动查询的参数，避免重复查询
   const lastAutoQueryParams = useRef<{ email: string; id: string } | null>(null)
@@ -223,6 +233,24 @@ export default function TrackDonationForm({ locale }: Props) {
       })
   }
 
+  // 评论入口：用已支付成功的那笔捐赠预填评论表单（未支付的编号无法通过评论校验）
+  const commentableDonation = donations?.find((d) => SUCCESS_STATUSES.includes(d.donation_status))
+
+  function handleWriteComment() {
+    if (!commentableDonation) return
+    const prefill: DonorCommentPrefill = {
+      email: email.trim(),
+      donationId: commentableDonation.donation_public_id,
+    }
+    try {
+      sessionStorage.setItem(DONOR_COMMENT_PREFILL_KEY, JSON.stringify(prefill))
+    } catch {
+      // sessionStorage 不可用时只跳转，不预填
+    }
+    setIsNavigating(true)
+    router.push('/comments')
+  }
+
   // Group donations by order_reference (only when results exist)
   const orderEntries = donations
     ? Object.entries(
@@ -240,6 +268,7 @@ export default function TrackDonationForm({ locale }: Props) {
 
   return (
     <div className="pb-20">
+      <GlobalLoadingSpinner isLoading={isNavigating} />
       <SearchForm
         email={email}
         setEmail={setEmail}
@@ -273,6 +302,19 @@ export default function TrackDonationForm({ locale }: Props) {
               />
             ))}
           </div>
+
+          {commentableDonation && (
+            <div className="flex flex-col gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-gray-600">{t('commentPrompt')}</p>
+              <button
+                type="button"
+                onClick={handleWriteComment}
+                className="flex-shrink-0 rounded-lg border-2 border-ukraine-blue-500 px-5 py-2 text-sm font-semibold text-ukraine-blue-600 transition-colors hover:bg-ukraine-blue-50"
+              >
+                {t('actions.writeComment')}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

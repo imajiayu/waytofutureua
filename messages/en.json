@@ -48,6 +48,8 @@
     "donate": "Donate",
     "market": "Market",
     "trackDonation": "Track Donation",
+    "comments": "Donor Comments",
+    "commentsShort": "Comments",
     "language": {
       "label": "Language",
       "en": "English",
@@ -302,6 +304,8 @@
     "noProjectSelected": "Please select a project above to continue",
     "scrollToViewAll": "Scroll to view all projects",
     "donateNowButton": "Donate Now",
+    "viewDonationsButton": "Donations",
+    "viewDonationListButton": "View donations",
     "detailsComingSoon": "Project details coming soon.",
     "trackDonationTitle": "Track Your Donation",
     "trackDonationDescription": "Follow your contribution from payment to completion with full transparency and real-time updates",
@@ -375,10 +379,7 @@
     },
     "tip": {
       "title": "Support Our Rehabilitation Center",
-      "description": "Help us sustain operations to provide free rehabilitation for war victims",
-      "patientsServed": "Patients Served",
-      "avgCostPerPatient": "Avg. Cost/Patient",
-      "asOfDate": "As of January 1, 2026",
+      "summary": "Free rehabilitation for war victims: 1,600+ patients treated as of January 1, 2026, at about $1,000 per patient.",
       "viewDetails": "View project details",
       "optional": "Optional",
       "placeholder": "Enter custom amount (e.g., 5.5)",
@@ -660,7 +661,8 @@
     },
     "actions": {
       "viewResult": "View Result",
-      "requestRefund": "Request Refund"
+      "requestRefund": "Request Refund",
+      "writeComment": "Write a comment"
     },
     "refundDialog": {
       "title": "Request Refund",
@@ -689,7 +691,49 @@
       "refundDeclined": "Refund was declined by the payment provider. Please contact support for assistance.",
       "refundApiError": "Failed to process refund with payment provider. Please try again later or contact support."
     },
-    "noDonationsFound": "No Donations Found"
+    "noDonationsFound": "No Donations Found",
+    "commentPrompt": "Donors with a completed payment can post a comment on the donor comments page."
+  },
+  "donorComments": {
+    "pageTitle": "Donor Comments",
+    "title": "Donor Comments",
+    "description": "Every comment here was posted by someone who has completed a donation on this site. The projects each person has donated to are listed with their comment.",
+    "form": {
+      "title": "Post a comment",
+      "hint": "Verify with the email you used to donate and any one of your donation IDs. The donation ID is in your payment confirmation email. Your email is not shown publicly.",
+      "email": "Email Address",
+      "emailPlaceholder": "The email you used to donate",
+      "donationId": "Donation ID",
+      "donationIdPlaceholder": "e.g., 1-A1B2C3",
+      "displayName": "Display Name",
+      "displayNamePlaceholder": "Your name or a nickname",
+      "content": "Comment",
+      "contentPlaceholder": "What would you like to say?",
+      "charCount": "{count}/{max}",
+      "publishNotice": "Comments are published immediately. To have one removed, please contact us.",
+      "submit": "Post Comment",
+      "submitting": "Posting...",
+      "success": "Your comment has been posted."
+    },
+    "errors": {
+      "invalid_input": "Please fill in all fields and keep within the length limits.",
+      "rate_limited": "Too many attempts. Please try again later.",
+      "verification_failed": "The email and donation ID do not match, or this donation has not been paid yet.",
+      "daily_limit": "Each email can post up to 3 comments per day. Please try again tomorrow.",
+      "failed": "Something went wrong. Please try again later."
+    },
+    "list": {
+      "verified": "Verified donor",
+      "donatedTo": "Donated to:",
+      "empty": "No comments yet.",
+      "loadMore": "Load more",
+      "loading": "Loading...",
+      "loadFailed": "Could not load more comments. Please try again."
+    },
+    "featured": {
+      "title": "From Our Donors",
+      "viewAll": "View all comments"
+    }
   },
   "donationStatusFlow": {
     "title": "Donation Process",
@@ -730,21 +774,11 @@
   "projectDonationList": {
     "title": "Recent Donations",
     "noDonations": "No donations for this project yet. Be the first to donate!",
-    "columns": {
-      "email": "Donor Email",
-      "donationId": "Donation ID",
-      "amount": "Amount",
-      "time": "Date",
-      "updatedAt": "Last Updated",
-      "status": "Status",
-      "action": "Action"
-    },
-    "actions": {
-      "viewResult": "View Result"
-    },
     "totalDonations": "Total: {count} donations",
-    "groupIndicator": "{count} items",
-    "emailLabel": "Email:"
+    "units": "{count} units",
+    "unitBreakdown": "{count} × {amount}",
+    "clickToViewResult": "Click to view results",
+    "viewResultFor": "View result for {id}"
   },
   "donationResult": {
     "title": "Donation Result",
@@ -792,7 +826,8 @@
     "trackDonationDescription": "Track your Way to Future UA donation in real time — from payment to delivery, with photo updates at every step. Refunds available anytime before completion.",
     "logoAlt": "WAY Logo",
     "orgDescription": "Way to Future UA is a registered charity foundation in Dnipro, Ukraine, operating a rehabilitation center dedicated to helping war victims rebuild their lives.",
-    "titleSuffix": "Charity Foundation in Dnipro, Ukraine"
+    "titleSuffix": "Charity Foundation in Dnipro, Ukraine",
+    "commentsDescription": "Comments from donors who have completed a donation to Way to Future UA, with the projects each of them supported."
   },
   "privacyPolicy": {
     "title": "Privacy Policy",

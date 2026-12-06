@@ -265,7 +265,7 @@ export const REFUND_STATUSES = ['refunding', 'refund_processing', 'refunded'] as
 | 变化来源              | 说明                                                                              | 约束层级         |
 | --------------------- | --------------------------------------------------------------------------------- | ---------------- |
 | **用户创建**          | 只能创建 `pending`                                                                | RLS INSERT 策略  |
-| **客户端**            | `pending` → `widget_load_failed`                                                  | RLS UPDATE 策略  |
+| **客户端**            | `pending` → `widget_load_failed`                                                  | `mark_donation_widget_failed()` 函数 |
 | **WayForPay Webhook** | 支付/退款状态                                                                     | 应用层软过滤     |
 | **EPay Webhook**      | 仅支付成功（`TRADE_SUCCESS` → `paid`）；退款无 webhook，同步返回结果              | 应用层软过滤     |
 | **用户退款请求**      | `paid/confirmed/delivering` → `refunding`（或 EPay 同步成功直接 → `refunded`）   | 应用层验证       |

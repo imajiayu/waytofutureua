@@ -6,7 +6,7 @@
  */
 
 import type { DonationStatus } from '@/lib/donation-status'
-import type { Donation, I18nText } from '@/types'
+import type { Donation, I18nText, Tables } from '@/types'
 import type { MarketOrder } from '@/types/market'
 
 /**
@@ -31,6 +31,35 @@ export interface DonationByContactRow {
   location_i18n: I18nText | null
   unit_name_i18n: I18nText | null
   aggregate_donations: boolean
+}
+
+/**
+ * Project tag on a public donor comment, computed live by view `public_donor_comments`
+ * from the author's paid donations.
+ */
+export interface DonorCommentProject {
+  id: number
+  name_i18n: I18nText | null
+}
+
+/**
+ * Row shape of view `public_donor_comments`.
+ *
+ * Source: supabase/migrations/20261206120000_donor_comments.sql.
+ * Deliberately carries no email, donor_name or donation_public_id.
+ */
+export interface PublicDonorComment {
+  id: number
+  display_name: string
+  content: string
+  is_featured: boolean
+  created_at: string
+  projects: DonorCommentProject[]
+}
+
+/** Admin list row: full `donor_comments` row + the public id of the donation used to verify. */
+export type AdminDonorComment = Tables<'donor_comments'> & {
+  verified_donation: { donation_public_id: string } | null
 }
 
 /**

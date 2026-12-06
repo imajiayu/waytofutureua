@@ -18,3 +18,44 @@ export function scrollToElementById(elementId: string) {
   const offsetPosition = element.getBoundingClientRect().top + window.pageYOffset - navHeight
   window.scrollTo({ top: offsetPosition, behavior: 'smooth' })
 }
+
+const TRACKED_SCROLL_DURATION_MS = 700
+
+/**
+ * 平滑滚动到指定 id 的元素，顶部留白取元素自身的 scroll-margin-top。
+ *
+ * 和 scrollToElementById 的区别：原生 smooth 只在起点算一次落点，这里每帧重新读取目标位置。
+ * 用于滚动途中上方内容会变高变矮的页面，如捐赠页顶部项目卡片在下滑时自动收起，
+ * 原生 smooth 会因此滚过头约 270px。用户触摸或滚轮介入时立即停止，不跟用户抢。
+ */
+export function scrollToElementByIdTracked(elementId: string) {
+  const element = document.getElementById(elementId)
+  if (!element) return
+  const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0
+  const targetTop = () => element.getBoundingClientRect().top + window.scrollY - margin
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo({ top: targetTop(), behavior: 'instant' })
+    return
+  }
+
+  const startY = window.scrollY
+  const startTime = performance.now()
+  let frame = 0
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('touchstart', stop)
+  }
+  window.addEventListener('wheel', stop, { passive: true })
+  window.addEventListener('touchstart', stop, { passive: true })
+
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startTime) / TRACKED_SCROLL_DURATION_MS)
+    const eased = 1 - (1 - t) ** 3 // easeOutCubic
+    window.scrollTo({ top: startY + (targetTop() - startY) * eased, behavior: 'instant' })
+    if (t < 1) frame = requestAnimationFrame(step)
+    else stop()
+  }
+  frame = requestAnimationFrame(step)
+}

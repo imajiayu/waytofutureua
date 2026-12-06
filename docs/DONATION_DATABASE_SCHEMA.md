@@ -13,6 +13,9 @@
 - `supabase/migrations/20260328100000_drop_progress_percentage.sql`
 - `supabase/migrations/20260329100000_fix_is_admin_check.sql`
 - `supabase/migrations/20260802000000_admin_offline_donations.sql`
+- `supabase/migrations/20261206120000_donor_comments.sql`（捐赠者评论）
+- `supabase/migrations/20261206130000_revoke_public_view_writes.sql`（公开视图只读）
+- `supabase/migrations/20261206140000_donation_widget_failed_rpc.sql`（widget_load_failed 改走函数）
 
 > **注意**: 如需了解完整的 SQL 定义，请直接查看迁移文件。
 
@@ -22,8 +25,8 @@
 
 | 类型              | 数量 | 说明                                                              |
 | ----------------- | ---- | ----------------------------------------------------------------- |
-| 表 (Tables)       | 4    | projects, donations, email_subscriptions, donation_status_history |
-| 视图 (Views)      | 3    | project_stats, public_project_donations, order_donations_secure   |
+| 表 (Tables)       | 5    | projects, donations, email_subscriptions, donation_status_history, donor_comments |
+| 视图 (Views)      | 4    | project_stats, public_project_donations, order_donations_secure, public_donor_comments |
 | 函数 (Functions)  | 12   | 5个业务函数 + 7个触发器函数                                       |
 | 触发器 (Triggers) | 8    | 详见触发器章节                                                    |
 | RLS 策略          | 10   | 3个公开 + 7个管理员                                               |
@@ -154,6 +157,28 @@
 
 ---
 
+### 5. `donor_comments` - 捐赠者评论表
+
+全站评论墙。无需登录，凭「邮箱 + 已支付捐赠的 `donation_public_id`」发表。设计见
+`docs/superpowers/specs/2026-12-06-donor-comments-design.md`。
+
+| 字段                 | 类型        | 约束                         | 说明                                   |
+| -------------------- | ----------- | ---------------------------- | -------------------------------------- |
+| id                   | BIGSERIAL   | PK                           | 主键（随发布时间递增，分页游标）       |
+| donor_email          | TEXT        | NOT NULL, 3–255              | 规范化邮箱 `lower(trim())`，仅后台可见 |
+| verified_donation_id | BIGINT      | FK → donations.id (SET NULL) | 发评论时用于校验的捐赠                 |
+| display_name         | TEXT        | NOT NULL, 1–50               | 评论者自定义的显示名                   |
+| content              | TEXT        | NOT NULL, 1–1000             | 评论正文（纯文本）                     |
+| is_hidden            | BOOLEAN     | DEFAULT false, NOT NULL      | 管理员隐藏                             |
+| is_featured          | BOOLEAN     | DEFAULT false, NOT NULL      | 首页精选                               |
+| created_at           | TIMESTAMPTZ | DEFAULT now(), NOT NULL      | 发表时间                               |
+| updated_at           | TIMESTAMPTZ | DEFAULT now(), NOT NULL      | 触发器自动更新                         |
+
+**权限**：anon 对表无任何权限（写入只走 `submit_donor_comment()`，读取只走 `public_donor_comments`）；
+authenticated 只有 SELECT / DELETE 和 `is_hidden`、`is_featured` 两列的 UPDATE，再由 RLS 限定 `is_admin()`。
+
+---
+
 ## 视图
 
 ### 1. `project_stats` - 项目统计视图
@@ -183,6 +208,14 @@
 - 包含 `aggregate_donations` 字段
 - 包含混淆后的邮箱
 
+### 4. `public_donor_comments` - 公开评论视图
+
+`security_invoker = false`，anon / authenticated 只有 SELECT（已显式收回默认的 ALL，防止经单表视图改写评论）。
+
+- 输出 `id, display_name, content, is_featured, created_at, projects`，**不含任何邮箱、donor_name、捐赠编号**
+- `projects`：jsonb `[{id, name_i18n}]`，按 `lower(donor_email)` 实时汇总该邮箱成功状态捐赠的项目
+- 过滤：`NOT is_hidden` 且该邮箱至少有一笔成功状态捐赠（全部退款后评论自动不公开）
+
 ---
 
 ## 函数
@@ -196,6 +229,8 @@
 | `is_admin`                        | -                            | BOOLEAN | 检查当前用户邮箱是否在管理员白名单中               |
 | `upsert_email_subscription`       | email TEXT, locale TEXT      | BIGINT  | 订阅或更新邮件订阅（幂等操作）                     |
 | `unsubscribe_email`               | email TEXT                   | BOOLEAN | 取消订阅                                           |
+| `mark_donation_widget_failed`     | order_reference TEXT         | INTEGER | 把该订单下 pending 的捐赠改为 widget_load_failed，返回更新条数（替代原 anon UPDATE 策略） |
+| `submit_donor_comment`            | email, donation_public_id, display_name, content | BIGINT | 校验邮箱 + 成功状态捐赠编号后插入评论；错误码 `invalid_input` / `verification_failed` / `daily_limit`（每邮箱 24h 3 条） |
 
 #### `is_admin()` 实现细节
 
@@ -239,17 +274,18 @@ RETURN coalesce(
 
 ---
 
-## RLS 策略（10个）
+## RLS 策略（9个）
 
-### 公开策略（3个）
+### 公开策略（2个）
 
 | 策略                                                 | 表        | 操作   | 条件                                          |
 | ---------------------------------------------------- | --------- | ------ | --------------------------------------------- |
 | Allow anonymous read projects                        | projects  | SELECT | true（所有人可读）                            |
 | Allow anonymous insert pending donations             | donations | INSERT | 仅限 pending 状态，金额≤10000，验证邮箱格式等 |
-| Allow anonymous update pending to widget_load_failed | donations | UPDATE | pending → widget_load_failed                  |
 
 > **注意**: donations 表的 anon SELECT 策略已删除（修复 PII 泄露漏洞）。
+> 原 anon UPDATE 策略（pending → widget_load_failed）因此静默失效（带 WHERE 的 UPDATE 需要 SELECT 可见），
+> 已于 `20261206140000` 删除，改由 SECURITY DEFINER 函数 `mark_donation_widget_failed()` 完成。
 > 公开数据访问通过 `security_invoker=false` 的脱敏视图（order_donations_secure、project_stats、public_project_donations）提供。
 
 ### 管理员策略（7个）
@@ -332,6 +368,12 @@ RETURN coalesce(
 - `idx_donations_order_reference` - 订单号（部分索引，NOT NULL）
 - `idx_donations_order_ref_status` - 订单+状态复合索引
 - `idx_donations_refund_status` - 退款状态（部分索引）
+- `idx_donations_lower_email` - `lower(donor_email)` 表达式索引（评论视图聚合、评论校验）
+
+### donor_comments 表（2个）
+
+- `idx_donor_comments_visible_created` - 公开列表（部分索引，NOT is_hidden）
+- `idx_donor_comments_email_created` - 每日上限计数
 
 ### email_subscriptions 表（3个）
 
@@ -367,7 +409,7 @@ Supabase 客户端
 | --------------------------------- | ------------- | -------- |
 | 查询项目/捐赠                     | Anonymous     | ✅       |
 | 创建待支付捐赠                    | Anonymous     | ✅       |
-| 更新 pending → widget_load_failed | Anonymous     | ✅       |
+| 更新 pending → widget_load_failed | Anonymous（经 `mark_donation_widget_failed()` 函数） | 函数内限定 |
 | WayForPay Webhook 更新状态        | Service Role  | ❌       |
 | NOWPayments Webhook 更新状态      | Service Role  | ❌       |
 | EPay Webhook 更新状态（GET）      | Service Role  | ❌       |

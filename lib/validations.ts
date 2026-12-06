@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { DONOR_COMMENT_CONTENT_MAX, DONOR_COMMENT_NAME_MAX } from './donor-comments'
 import { PAYMENT_METHODS } from './payment-method'
 
 // ============================================
@@ -188,6 +189,23 @@ export const trackDonationSchema = z.object({
 export const requestRefundSchema = z.object({
   donationPublicId: z.string().min(1, 'Donation ID is required'),
   email: emailSchema,
+})
+
+// ============================================
+// Donor Comment Schemas
+// ============================================
+
+export const donorCommentSchema = z.object({
+  email: z.string().trim().email('Invalid email address').max(255),
+  donationId: z.string().trim().min(1, 'Donation ID is required').max(50),
+  displayName: z.string().trim().min(1).max(DONOR_COMMENT_NAME_MAX),
+  content: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DONOR_COMMENT_CONTENT_MAX)
+    // 统一换行，连续空行最多保留一行
+    .transform((s) => s.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n')),
 })
 
 // ============================================

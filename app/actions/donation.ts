@@ -195,13 +195,13 @@ export async function markDonationWidgetFailed(
   orderReference: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    // anon 对 donations 没有 SELECT 权限，带条件的 UPDATE 会静默命中 0 行，
+    // 所以走 SECURITY DEFINER 函数（只做 pending → widget_load_failed）。
     const supabase = getPublicClient()
 
-    const { error } = await supabase
-      .from('donations')
-      .update({ donation_status: 'widget_load_failed' })
-      .eq('order_reference', orderReference)
-      .eq('donation_status', 'pending')
+    const { data: updatedCount, error } = await supabase.rpc('mark_donation_widget_failed', {
+      p_order_reference: orderReference,
+    })
 
     if (error) {
       logger.error('DONATION', 'Failed to mark as widget_load_failed', {
@@ -212,7 +212,10 @@ export async function markDonationWidgetFailed(
       return { success: false, error: error.message }
     }
 
-    logger.info('DONATION', 'Marked donations as widget_load_failed', { orderReference })
+    logger.info('DONATION', 'Marked donations as widget_load_failed', {
+      orderReference,
+      updatedCount,
+    })
     return { success: true }
   } catch (error) {
     logger.errorWithStack('DONATION', 'markDonationWidgetFailed failed', error, { orderReference })

@@ -67,12 +67,12 @@ export default function HeroSection({ content, locale }: SectionProps) {
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <div className="flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 backdrop-blur-md">
           <MapPinIcon className="h-3 w-3 text-ukraine-gold-400" />
-          <span className="text-[10px] font-medium text-white/90 md:text-xs">
+          <span className="badge-text text-[10px] font-medium text-white/90 md:text-xs">
             {content.locationDetail || t('project0.location')}
           </span>
         </div>
         <div className="flex items-center rounded-full border border-ukraine-gold-400/30 bg-ukraine-gold-500/20 px-2 py-1 backdrop-blur-md">
-          <span className="text-[10px] font-medium text-ukraine-gold-300 md:text-xs">
+          <span className="badge-text text-[10px] font-medium text-ukraine-gold-300 md:text-xs">
             {t('project0.established')}
           </span>
         </div>
@@ -100,7 +100,9 @@ export default function HeroSection({ content, locale }: SectionProps) {
               className={`flex items-center gap-1.5 bg-gradient-to-r px-2 py-1 ${source.color} rounded-full border border-white/20 backdrop-blur-sm`}
             >
               <Icon className="h-3 w-3 text-white" />
-              <span className="text-[10px] font-medium text-white md:text-xs">{source.label}</span>
+              <span className="badge-text text-[10px] font-medium text-white md:text-xs">
+                {source.label}
+              </span>
             </div>
           )
         })}

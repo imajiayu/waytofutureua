@@ -42,6 +42,7 @@
 - 线下捐赠录入（admin 手动把平台外收到的捐款记为 `paid`，`payment_method = 'Offline'`，不可在线退款）
 - 义卖市场（Email OTP 认证、固定价格商品、WayForPay 支付、订单管理、凭证上传）
 - 转化漏斗分析（页面浏览 + CTA 点击事件，admin 后台「曝光 → 意图 → 成功」漏斗）
+- 捐赠者评论（全站评论墙，凭「邮箱 + 已支付捐赠编号」发表，无需登录；展示评论者捐过的项目，后台可隐藏/精选/删除）
 
 ---
 
@@ -72,6 +73,7 @@
 | `market_orders`               | 义卖订单（买家、商品、金额、收货地址、物流） |
 | `market_order_status_history` | 义卖订单状态历史                             |
 | `page_views`                  | 页面浏览 + CTA 点击事件（append-only，无自动清理，保留策略待决策） |
+| `donor_comments`              | 捐赠者评论（写入只走 `submit_donor_comment()`，公开读取只走 `public_donor_comments` 视图） |
 
 ### 捐赠状态 (14个)
 
@@ -150,6 +152,7 @@ waytofutureua/
 │   │   │   ├── [id]/             # 项目直链路由（SSR + SEO，/donate/{id}）
 │   │   │   └── success/          # 支付成功页
 │   │   ├── track-donation/       # 捐赠追踪
+│   │   ├── comments/             # 捐赠者评论墙
 │   │   ├── unsubscribed/         # 取消订阅页
 │   │   ├── market/               # 义卖市场
 │   │   │   ├── [itemId]/         # 商品详情
@@ -163,14 +166,16 @@ waytofutureua/
 │   │   ├── donations/            # 捐赠管理
 │   │   ├── subscriptions/        # 订阅管理
 │   │   ├── market/               # 义卖管理（商品 + 订单）
+│   │   ├── comments/             # 捐赠者评论管理（隐藏 / 精选 / 删除）
 │   │   └── analytics/            # 转化漏斗分析
 │   ├── actions/                  # Server Actions
 │   │   ├── admin.ts              # 管理员操作 barrel（re-export 自 admin/）
-│   │   ├── admin/                # 拆分：auth / projects / donations / offline-donations / donation-files / analytics
+│   │   ├── admin/                # 拆分：auth / projects / donations / offline-donations / donation-files / analytics / donor-comments
 │   │   ├── donation.ts           # 捐赠创建
 │   │   ├── donation-result.ts    # 结果查询
 │   │   ├── track-donation.ts     # 追踪和退款
 │   │   ├── subscription.ts       # 订阅操作
+│   │   ├── donor-comments.ts     # 捐赠者评论提交 + 加载更多
 │   │   ├── email-broadcast.ts    # 群发邮件
 │   │   ├── email-history.ts      # 邮件发送历史（Resend /emails API）
 │   │   ├── market-auth.ts        # 义卖 Email OTP 认证
@@ -199,6 +204,7 @@ waytofutureua/
 │   │   └── shared/               # 共享组件
 │   ├── donate-form/              # 捐赠表单 (DonationFormCard, 支付组件, WechatAlipaySelector)
 │   ├── donation-display/         # 捐赠展示 (状态徽章、流程图、结果查看器)
+│   ├── donor-comments/           # 捐赠者评论 (表单、列表、卡片、项目标签、首页精选)
 │   ├── analytics/                # 分析组件 (PageViewTracker — 渲染 null 的 view 上报组件)
 │   └── admin/                    # 管理员组件
 ├── lib/

@@ -128,7 +128,7 @@ export default function WhyGiftsSection({ content }: SectionProps) {
               <div className="relative">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-r from-ukraine-gold-400 to-life-400 opacity-40 blur-md" />
                 <div className="relative rounded-full bg-gradient-to-r from-ukraine-gold-500 to-life-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
-                  {content.whyGifts.effectLabel}
+                  <span className="badge-text">{content.whyGifts.effectLabel}</span>
                 </div>
               </div>
               <div className="h-4 w-px bg-gradient-to-b from-life-300 to-life-400" />

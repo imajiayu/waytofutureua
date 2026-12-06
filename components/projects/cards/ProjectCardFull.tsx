@@ -84,7 +84,7 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
             <div className="flex items-start gap-2">
               <MapPinIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-white/80 drop-shadow-md" />
               <span className="rounded bg-black/20 px-2 py-1 text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                {location}
+                <span className="badge-text">{location}</span>
               </span>
             </div>
 
@@ -105,14 +105,14 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
               </svg>
               {project.aggregate_donations ? (
                 <span className="rounded bg-black/20 px-2 py-1 text-sm font-semibold text-ukraine-gold-300 shadow-md backdrop-blur-sm">
-                  {t('anyAmount')}
+                  <span className="badge-text">{t('anyAmount')}</span>
                 </span>
               ) : (
                 <span className="rounded bg-black/20 px-2 py-1 text-sm font-medium text-white shadow-md backdrop-blur-sm">
                   <span className="font-data font-semibold">
                     ${(project.unit_price || 0).toFixed(2)}
                   </span>{' '}
-                  {t('perUnit', { unitName })}
+                  <span className="badge-text">{t('perUnit', { unitName })}</span>
                 </span>
               )}
             </div>
@@ -133,7 +133,9 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
                 />
               </svg>
               <span className="rounded bg-black/20 px-2 py-1 text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                {t('startDate')}: {formatDate(project.start_date, locale as AppLocale)}
+                <span className="badge-text">
+                  {t('startDate')}: {formatDate(project.start_date, locale as AppLocale)}
+                </span>
               </span>
             </div>
 
@@ -154,7 +156,9 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
                   />
                 </svg>
                 <span className="rounded bg-black/20 px-2 py-1 text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                  {t('endDate')}: {formatDate(project.end_date, locale as AppLocale)}
+                  <span className="badge-text">
+                    {t('endDate')}: {formatDate(project.end_date, locale as AppLocale)}
+                  </span>
                 </span>
               </div>
             )}
@@ -165,7 +169,7 @@ export default function ProjectCardFull({ project, locale, showProgress = true }
               {project.is_long_term === true && !project.aggregate_donations && (
                 <div className="mb-2 flex items-baseline justify-between text-sm">
                   <span className="rounded bg-black/20 px-2 py-1 text-white/80 shadow-md backdrop-blur-sm">
-                    {t('currentUnits')}
+                    <span className="badge-text">{t('currentUnits')}</span>
                   </span>
                   <span className="rounded bg-black/20 px-2 py-1 font-data font-bold tabular-nums text-ukraine-gold-300 shadow-md backdrop-blur-sm">
                     {currentUnits} <span className="font-normal text-white/80">{unitName}</span>

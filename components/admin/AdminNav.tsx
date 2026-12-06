@@ -34,6 +34,7 @@ export default function AdminNav() {
     { href: '/admin/projects', label: 'Projects' },
     { href: '/admin/donations', label: 'Donations' },
     { href: '/admin/subscriptions', label: 'Subscriptions' },
+    { href: '/admin/comments', label: 'Comments' },
     { href: '/admin/market', label: 'Market Items' },
     { href: '/admin/market/orders', label: 'Market Orders' },
     { href: '/admin/analytics', label: 'Analytics' },

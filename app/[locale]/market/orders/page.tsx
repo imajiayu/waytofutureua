@@ -242,7 +242,7 @@ export default function MarketOrdersPage() {
                     <span
                       className={`flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusColors.bg} ${statusColors.text}`}
                     >
-                      {t(`status.${order.status}`)}
+                      <span className="badge-text">{t(`status.${order.status}`)}</span>
                     </span>
                   </div>
 

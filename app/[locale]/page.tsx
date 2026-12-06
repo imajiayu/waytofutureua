@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 
 import PageViewTracker from '@/components/analytics/PageViewTracker'
+import FeaturedDonorComments from '@/components/donor-comments/FeaturedDonorComments'
 import ComplianceSection from '@/components/home/ComplianceSection'
 import HomeHero from '@/components/home/HomeHero'
 // TODO: 义卖市场暂时隐藏，恢复时取消注释
@@ -75,7 +76,7 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
               </h2>
               <div className="flex flex-col items-start gap-1.5">
                 <span className="inline-block rounded-full bg-ukraine-gold-500 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-ukraine-blue-900">
-                  {t('projects.label')}
+                  <span className="badge-text">{t('projects.label')}</span>
                 </span>
                 {/* TODO: 义卖市场暂时隐藏，恢复时取消注释
                 <span className="inline-block rounded-full bg-ukraine-blue-600 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-white">
@@ -145,6 +146,11 @@ export default async function Home(props: { params: Promise<{ locale: string }> 
 
         {/* Section 5: Project Results */}
         <ProjectResultsSection />
+
+        {/* Section 5.5: Featured donor comments（无精选时不渲染） */}
+        <Suspense fallback={null}>
+          <FeaturedDonorComments />
+        </Suspense>
 
         {/* Section 6: Donation Journey */}
         <DonationJourneySection />

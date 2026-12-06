@@ -70,6 +70,8 @@ interface DonationFormCardProps {
   // Only donor personal information, NOT project-specific fields
   donorInfo: DonorInfo
   updateDonorInfo: <K extends keyof DonorInfo>(key: K, value: DonorInfo[K]) => void
+  /** 表单头部地点/单价行右侧的操作，如桌面端侧栏的「查看捐赠记录」按钮 */
+  headerAction?: React.ReactNode
 }
 
 export default function DonationFormCard({
@@ -78,6 +80,7 @@ export default function DonationFormCard({
   onProjectsUpdate,
   donorInfo,
   updateDonorInfo,
+  headerAction,
 }: DonationFormCardProps) {
   // Destructure donorInfo for convenient access throughout the component
   const {
@@ -745,6 +748,7 @@ export default function DonationFormCard({
           unitName={unitName}
           unitPrice={project.unit_price || 0}
           isAggregatedProject={isAggregatedProject}
+          action={headerAction}
         />
 
         {/* Donation Form */}
@@ -788,14 +792,17 @@ export default function DonationFormCard({
             />
           )}
 
-          {/* Total Amount Summary */}
-          <TotalSummarySection
-            projectAmount={projectAmount}
-            tipAmount={tipAmount}
-            totalAmount={totalAmount}
-            fieldErrors={fieldErrors}
-            totalAmountRef={totalAmountRef}
-          />
+          {/* Total Amount Summary - 没有赞助时总金额等于上面的项目总计，不重复显示；
+              超出单笔上限的错误挂在这里，出错时照样显示 */}
+          {(tipAmount > 0 || fieldErrors.total) && (
+            <TotalSummarySection
+              projectAmount={projectAmount}
+              tipAmount={tipAmount}
+              totalAmount={totalAmount}
+              fieldErrors={fieldErrors}
+              totalAmountRef={totalAmountRef}
+            />
+          )}
 
           {/* Donor Information */}
           <DonorInfoSection

@@ -19,7 +19,7 @@ export default function CallToActionSection({ content }: Pick<SectionProps, 'con
       <div className="mb-5 text-center">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-ukraine-gold-500 to-orange-500 px-3 py-1.5 shadow-md">
           <HeartIcon className="h-4 w-4 text-white" />
-          <span className="text-xs font-bold uppercase tracking-wide text-white">
+          <span className="badge-text text-xs font-bold uppercase tracking-wide text-white">
             {t('project0.supportUs')}
           </span>
         </div>

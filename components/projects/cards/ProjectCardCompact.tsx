@@ -12,6 +12,11 @@ import { formatDate, getTranslatedText } from '@/lib/i18n-utils'
 import { getProjectProgress } from '@/lib/project-utils'
 import type { AppLocale, ProjectStats } from '@/types'
 
+// 详情区固定高度，让横向列表里的卡片等高。取值为最高的情况：固定期限项目 + 地点折成两行
+// + 进度条，en/zh/ua 实测都是 268px（含上下 padding）。地点用 line-clamp-2 兜底，
+// 内容结构变动后需要重新量。
+const DETAILS_HEIGHT_PX = 268
+
 interface Props {
   project: ProjectStats
   locale: string
@@ -120,19 +125,19 @@ export default function ProjectCardCompact({
         <div
           className="overflow-hidden px-4"
           style={{
-            maxHeight: shouldExpandDetails ? '500px' : '0px',
+            height: shouldExpandDetails ? `${DETAILS_HEIGHT_PX}px` : '0px',
             paddingTop: shouldExpandDetails ? '8px' : '0px',
             paddingBottom: shouldExpandDetails ? '16px' : '0px',
             opacity: shouldExpandDetails ? 1 : 0,
-            transition: 'max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease',
+            transition: 'height 0.3s ease, padding 0.3s ease, opacity 0.3s ease',
           }}
         >
-          <div className="space-y-2">
+          <div className="flex h-full flex-col gap-2">
             {/* Location */}
             <div className="flex items-start gap-2">
               <MapPinIcon className="mt-0.5 h-4 w-4 flex-shrink-0 text-white/80 drop-shadow-md" />
-              <span className="rounded bg-black/20 px-2 py-0.5 text-left text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                {location}
+              <span className="line-clamp-2 rounded bg-black/20 px-2 py-0.5 text-left text-sm font-medium text-white shadow-md backdrop-blur-sm">
+                <span className="badge-text">{location}</span>
               </span>
             </div>
 
@@ -153,14 +158,14 @@ export default function ProjectCardCompact({
               </svg>
               {project.aggregate_donations ? (
                 <span className="rounded bg-black/20 px-2 py-0.5 text-left text-sm font-semibold text-ukraine-gold-300 shadow-md backdrop-blur-sm">
-                  {t('anyAmount')}
+                  <span className="badge-text">{t('anyAmount')}</span>
                 </span>
               ) : (
                 <span className="rounded bg-black/20 px-2 py-0.5 text-left text-sm font-medium text-white shadow-md backdrop-blur-sm">
                   <span className="font-data font-semibold">
                     ${(project.unit_price || 0).toFixed(2)}
                   </span>{' '}
-                  {t('perUnit', { unitName })}
+                  <span className="badge-text">{t('perUnit', { unitName })}</span>
                 </span>
               )}
             </div>
@@ -181,7 +186,9 @@ export default function ProjectCardCompact({
                 />
               </svg>
               <span className="rounded bg-black/20 px-2 py-0.5 text-left text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                {t('startDate')}: {formatDate(project.start_date, locale as AppLocale)}
+                <span className="badge-text">
+                  {t('startDate')}: {formatDate(project.start_date, locale as AppLocale)}
+                </span>
               </span>
             </div>
 
@@ -202,18 +209,20 @@ export default function ProjectCardCompact({
                   />
                 </svg>
                 <span className="rounded bg-black/20 px-2 py-0.5 text-left text-sm font-medium text-white shadow-md backdrop-blur-sm">
-                  {t('endDate')}: {formatDate(project.end_date, locale as AppLocale)}
+                  <span className="badge-text">
+                    {t('endDate')}: {formatDate(project.end_date, locale as AppLocale)}
+                  </span>
                 </span>
               </div>
             )}
 
-            {/* Funding Information */}
-            <div className="pt-2">
+            {/* Funding Information - 贴底，统计块在各卡片间对齐 */}
+            <div className="mt-auto pt-2">
               {/* Show current units for long-term NON-aggregated projects */}
               {project.is_long_term === true && !project.aggregate_donations && (
                 <div className="mb-1 flex items-baseline justify-between text-xs">
                   <span className="rounded bg-black/20 px-2 py-0.5 text-white/80 shadow-md backdrop-blur-sm">
-                    {t('currentUnits')}
+                    <span className="badge-text">{t('currentUnits')}</span>
                   </span>
                   <span className="rounded bg-black/20 px-2 py-0.5 font-data font-bold tabular-nums text-ukraine-gold-300 shadow-md backdrop-blur-sm">
                     {currentUnits} <span className="font-normal text-white/70">{unitName}</span>
@@ -273,7 +282,6 @@ export default function ProjectCardCompact({
                 target={targetUnits}
                 unitName={unitName}
                 showAsAmount={project.aggregate_donations ?? false}
-                className="mt-1"
               />
             )}
           </div>

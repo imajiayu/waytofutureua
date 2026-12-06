@@ -33,7 +33,10 @@ export default function DonorInfoSection({
 
       <div>
         <label htmlFor="donor-name" className="mb-1 block text-sm font-medium">
-          {t('donor.name')} *
+          {t('donor.name')}{' '}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="donor-name"
@@ -77,7 +80,10 @@ export default function DonorInfoSection({
 
       <div>
         <label htmlFor="donor-email" className="mb-1 block text-sm font-medium">
-          {t('donor.email')} *
+          {t('donor.email')}{' '}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
         </label>
         <input
           id="donor-email"
