@@ -83,6 +83,16 @@ export async function settleEPayOrder(
 
   const order = await queryEPayOrder(orderReference)
 
+  // code ≠ 0 is an error from the query API itself. On a callback that already passed
+  // the signature and merchant-id checks, for an order we hold, it is most likely
+  // transient (platform busy, rate limited): throw so the callback asks for a retry
+  // rather than leaving a paid order pending until the next reconciliation. During
+  // reconciliation it is routine — an order that never reached the platform reads as
+  // "does not exist" — and falls through to not_paid_on_platform below.
+  if (order.code !== 0 && opts.source === 'webhook') {
+    throw new Error(`EPay order query failed: code ${order.code} ${order.msg ?? ''}`.trim())
+  }
+
   if (
     order.code !== 0 ||
     order.status !== EPAY_ORDER_STATUS.PAID ||

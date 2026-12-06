@@ -437,21 +437,30 @@ async function releaseClaim(rows: OrderDonationRow[]) {
   }
 }
 
-/** Move claimed rows from 'refunding' to the gateway's result (never overwrites a webhook's write). */
-async function finalizeClaim(ids: number[], status: 'refunded' | 'refund_processing') {
-  const { error } = await getInternalClient()
+/**
+ * Move claimed rows from 'refunding' to the gateway's result (never overwrites a webhook's write).
+ * Returns how many rows this call moved, or null on a database error. 0 means the
+ * gateway's webhook got there first — it has already emailed the donor.
+ */
+async function finalizeClaim(
+  ids: number[],
+  status: 'refunded' | 'refund_processing'
+): Promise<number | null> {
+  const { data, error } = await getInternalClient()
     .from('donations')
     .update({ donation_status: status, updated_at: new Date().toISOString() })
     .in('id', ids)
     .eq('donation_status', 'refunding')
+    .select('id')
   if (error) {
     logger.error('REFUND', 'Failed to record refund result - rows stay refunding', {
       ids,
       status,
       error: error.message,
     })
+    return null
   }
-  return !error
+  return data?.length ?? 0
 }
 
 async function sendRefundedEmail(
@@ -554,14 +563,15 @@ async function executeRefund(ctx: RefundContext) {
         return { error: 'refundDeclined', message: refundResult.msg || 'Refund declined' }
       }
 
-      if (!(await finalizeClaim(ids, 'refunded'))) return { error: 'serverError' }
+      const finalized = await finalizeClaim(ids, 'refunded')
+      if (finalized === null) return { error: 'serverError' }
 
       logger.info('REFUND', 'EPay refund success', {
         count: ids.length,
         orderReference,
         refundNo: refundResult.refund_no,
       })
-      await sendRefundedEmail(ctx, refundResult.refundedCny, 'CNY', 'zh')
+      if (finalized > 0) await sendRefundedEmail(ctx, refundResult.refundedCny, 'CNY', 'zh')
       return success('refunded')
     } catch (ePayError: unknown) {
       // Outcome unknown — rows stay 'refunding' for an admin to check on the platform
@@ -587,14 +597,22 @@ async function executeRefund(ctx: RefundContext) {
 
     switch (wayforpayResponse.transactionStatus) {
       case 'Refunded':
-      case 'Voided': // pre-auth cancelled — treated as refunded
-        if (!(await finalizeClaim(ids, 'refunded'))) return { error: 'serverError' }
-        await sendRefundedEmail(ctx, ctx.refundAmount, ctx.currency || 'USD', 'en')
+      case 'Voided': {
+        // Voided = pre-auth cancelled, treated as refunded
+        const finalized = await finalizeClaim(ids, 'refunded')
+        if (finalized === null) return { error: 'serverError' }
+        // 0 rows: the 'Refunded' webhook arrived first and has already emailed the donor
+        if (finalized > 0) {
+          await sendRefundedEmail(ctx, ctx.refundAmount, ctx.currency || 'USD', 'en')
+        }
         return success('refunded')
+      }
 
       case 'RefundInProcessing':
         // The refund email follows when the webhook confirms 'Refunded'
-        if (!(await finalizeClaim(ids, 'refund_processing'))) return { error: 'serverError' }
+        if ((await finalizeClaim(ids, 'refund_processing')) === null) {
+          return { error: 'serverError' }
+        }
         return success('refund_processing')
 
       case 'Declined':

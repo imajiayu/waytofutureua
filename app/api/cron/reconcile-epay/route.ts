@@ -6,11 +6,14 @@ import { type EPaySettleOutcome, settleEPayOrder } from '@/lib/payment/epay/sett
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 /** How far back to look for orders whose callback may have been lost. */
 const LOOKBACK_DAYS = 3
 /** Upper bound on platform queries per run. */
 const MAX_ORDERS = 100
+/** Stop starting new queries after this long, leaving room for one in-flight request to time out. */
+const TIME_BUDGET_MS = 40_000
 
 /**
  * Daily EPay reconciliation (Vercel Cron, see vercel.json).
@@ -39,7 +42,8 @@ export async function GET(request: NextRequest) {
     .eq('payment_method', ACTIVE_EPAY_PROVIDER)
     .in('donation_status', ['pending', 'widget_load_failed', 'failed', 'expired'])
     .gte('donated_at', since)
-    .order('donated_at', { ascending: false })
+    // Oldest first: they are about to leave the lookback window, newer ones get another run
+    .order('donated_at', { ascending: true })
     .limit(MAX_ORDERS * 10)
 
   if (error) {
@@ -54,8 +58,18 @@ export async function GET(request: NextRequest) {
 
   const outcomes: Partial<Record<EPaySettleOutcome | 'error', number>> = {}
   const settled: string[] = []
+  const startedAt = Date.now()
+  let checked = 0
 
   for (const orderReference of orderReferences) {
+    if (Date.now() - startedAt > TIME_BUDGET_MS) {
+      logger.warn('PAYMENT:EPAY', 'Reconciliation stopped at time budget', {
+        checked,
+        skipped: orderReferences.length - checked,
+      })
+      break
+    }
+    checked++
     try {
       const outcome = await settleEPayOrder(orderReference, { source: 'reconcile' })
       outcomes[outcome] = (outcomes[outcome] ?? 0) + 1
@@ -73,10 +87,7 @@ export async function GET(request: NextRequest) {
   if (settled.length > 0) {
     logger.warn('PAYMENT:EPAY', 'Reconciliation recovered paid orders', { settled })
   }
-  logger.info('PAYMENT:EPAY', 'Reconciliation finished', {
-    checked: orderReferences.length,
-    outcomes,
-  })
+  logger.info('PAYMENT:EPAY', 'Reconciliation finished', { checked, outcomes })
 
-  return NextResponse.json({ checked: orderReferences.length, outcomes, settled })
+  return NextResponse.json({ checked, outcomes, settled })
 }

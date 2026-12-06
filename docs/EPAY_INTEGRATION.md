@@ -123,14 +123,15 @@ QmmPay 停运的现场特征（供日后识别同类故障）：
   1. `pid` 等于我方 `EPAY_PID`；
   2. 由 `settleEPayOrder()`（`lib/payment/epay/settle.ts`）用**我方商户密钥**调查单接口，平台确认
      `status = 1` 且金额与回调 `money` 一致后才写 `paid`。查单只会返回我方商户的订单，结果可信。
-- 「确定不是我们的」回调（验签失败、他人 pid、平台未支付）返回 `success` 让平台停止重试；数据库或查单失败返回 `fail`（HTTP 500）让平台重发
+- 「确定不是我们的」回调（验签失败、他人 pid、平台查单显示未支付）返回 `success` 让平台停止重试；数据库出错、查单请求失败或超时（15 秒）、查单接口返回 `code ≠ 0`（多为平台繁忙）返回 `fail`（HTTP 500）让平台重发
 - 邮件发送走 `after()` 非阻塞，避免网关等待超时重试（见 commit 848a5e3）
 
 ### 每日对账（`app/api/cron/reconcile-epay/route.ts`）
 
 平台只在成功时回调，回调一旦丢失（部署中断、平台故障），订单会一直 pending，随后被每日 pg_cron 标成 `failed`。
 Vercel Cron 每天 03:00 UTC 调用对账接口，对近 3 天内当前实例下 `pending / widget_load_failed / failed / expired`
-的订单逐一查单（每次最多 100 单），平台确认已支付的走同一条 `settleEPayOrder()` 补记为 `paid` 并发邮件。
+的订单从最早的开始逐一查单（每次最多 100 单、约 40 秒，超出部分留到第二天），平台确认已支付的走同一条
+`settleEPayOrder()` 补记为 `paid` 并发邮件。
 
 - 需要在 Vercel 配置 `CRON_SECRET`（Vercel 会自动带上 `Authorization: Bearer $CRON_SECRET`）；未配置时接口拒绝执行
 - 补记成功会打一条 warn 日志列出订单号——说明这些订单的回调没有到达，值得排查

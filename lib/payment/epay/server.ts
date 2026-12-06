@@ -40,6 +40,13 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
+/**
+ * Give up on a platform call after this long. A hung request would otherwise hold a
+ * callback, a refund confirmation or the reconciliation run until Vercel kills it.
+ * A timed-out refund is reported as an unknown outcome (the rows stay 'refunding').
+ */
+const REQUEST_TIMEOUT_MS = 15_000
+
 /** POST application/x-www-form-urlencoded and return parsed JSON. */
 async function postForm(path: string, params: Record<string, string | number>) {
   const signed = attachSignature(params)
@@ -49,6 +56,7 @@ async function postForm(path: string, params: Record<string, string | number>) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
 
   if (!res.ok) {
