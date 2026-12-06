@@ -148,14 +148,14 @@ export default function Navigation() {
                   onMouseEnter={() => router.prefetch('/comments')}
                   className="rounded-lg border-2 border-gray-300 bg-white px-5 py-2 text-sm font-semibold tracking-wide text-gray-700 transition-all duration-200 hover:border-ukraine-blue-300 hover:bg-ukraine-blue-50 hover:text-ukraine-blue-700"
                 >
-                  {t('comments')}
+                  <span className="badge-text">{t('comments')}</span>
                 </button>
                 <button
                   onClick={handleTrackDonation}
                   onMouseEnter={() => router.prefetch('/track-donation')}
                   className="rounded-lg border-2 border-gray-300 bg-white px-5 py-2 text-sm font-semibold tracking-wide text-gray-700 transition-all duration-200 hover:border-ukraine-blue-300 hover:bg-ukraine-blue-50 hover:text-ukraine-blue-700"
                 >
-                  {t('trackDonation')}
+                  <span className="badge-text">{t('trackDonation')}</span>
                 </button>
                 <button
                   onClick={handleDonateClick}
@@ -163,7 +163,7 @@ export default function Navigation() {
                   className="group relative overflow-hidden rounded-lg bg-ukraine-gold-500 px-5 py-2 text-sm font-semibold tracking-wide text-ukraine-blue-900 shadow-md transition-all duration-200 hover:bg-ukraine-gold-600 hover:shadow-lg"
                 >
                   <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-                  <span className="relative z-10">{t('donate')}</span>
+                  <span className="badge-text relative z-10">{t('donate')}</span>
                 </button>
               </div>
 
@@ -274,14 +274,14 @@ export default function Navigation() {
               className="flex-1 whitespace-nowrap rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-xs font-semibold tracking-wide text-gray-700 transition-all duration-200 active:border-ukraine-blue-300 active:bg-ukraine-blue-50 active:text-ukraine-blue-700"
             >
               {/* 移动端三个按钮并排，360px 宽时完整标签会溢出，用短标签 */}
-              {t('commentsShort')}
+              <span className="badge-text">{t('commentsShort')}</span>
             </button>
             <button
               onClick={handleTrackDonation}
               onMouseEnter={() => router.prefetch('/track-donation')}
               className="flex-1 whitespace-nowrap rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-xs font-semibold tracking-wide text-gray-700 transition-all duration-200 active:border-ukraine-blue-300 active:bg-ukraine-blue-50 active:text-ukraine-blue-700"
             >
-              {t('trackDonation')}
+              <span className="badge-text">{t('trackDonation')}</span>
             </button>
             <button
               onClick={handleDonateClick}
@@ -289,7 +289,7 @@ export default function Navigation() {
               className="group relative flex-1 overflow-hidden whitespace-nowrap rounded-lg bg-ukraine-gold-500 px-3 py-2 text-xs font-semibold tracking-wide text-ukraine-blue-900 shadow-md transition-all duration-200 active:bg-ukraine-gold-600"
             >
               <div className="absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover:translate-x-full"></div>
-              <span className="relative z-10">{t('donate')}</span>
+              <span className="badge-text relative z-10">{t('donate')}</span>
             </button>
           </div>
         </div>

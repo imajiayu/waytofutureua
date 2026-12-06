@@ -697,13 +697,12 @@
   "donorComments": {
     "pageTitle": "Donor Comments",
     "title": "Donor Comments",
-    "description": "Every comment here was posted by someone who has completed a donation on this site. The projects each person has donated to are listed with their comment.",
+    "description": "Every comment here was posted by someone who has completed a donation on this site.",
     "form": {
       "title": "Post a comment",
-      "hint": "Verify with the email you used to donate and any one of your donation IDs. The donation ID is in your payment confirmation email. Your email is not shown publicly.",
       "email": "Email Address",
-      "emailPlaceholder": "The email you used to donate",
-      "donationId": "Donation ID",
+      "emailPlaceholder": "Your email is not shown publicly",
+      "donationId": "Any donation ID",
       "donationIdPlaceholder": "e.g., 1-A1B2C3",
       "displayName": "Display Name",
       "displayNamePlaceholder": "Your name or a nickname",
@@ -777,8 +776,7 @@
     "totalDonations": "Total: {count} donations",
     "units": "{count} units",
     "unitBreakdown": "{count} × {amount}",
-    "clickToViewResult": "Click to view results",
-    "viewResultFor": "View result for {id}"
+    "clickToViewResult": "Click to view results"
   },
   "donationResult": {
     "title": "Donation Result",

@@ -3,7 +3,10 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 
-import { getAllDonationResultFiles } from '@/app/actions/donation-result'
+import {
+  type DonationResultFiles,
+  getPublicDonationResultFiles,
+} from '@/app/actions/donation-result'
 import type { LightboxImage } from '@/components/common/ImageLightbox'
 import ImageLightbox from '@/components/common/LazyImageLightbox'
 import { DownloadIcon, ImageIcon, Loader2Icon, PlayCircleIcon, XIcon } from '@/components/icons'
@@ -11,45 +14,41 @@ import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock'
 import { clientLogger } from '@/lib/logger-client'
 
 interface DonationResultViewerProps {
-  donationPublicId: string
+  /** One donation, or every completed unit of one order shown together. */
+  donationPublicIds: string[]
   onClose: () => void
 }
 
-interface DonationFile {
-  name: string
-  originalUrl: string
-  thumbnailUrl: string | null
-  isImage: boolean
-  isVideo: boolean
-  size: number
-  contentType: string
-}
-
 export default function DonationResultViewer({
-  donationPublicId,
+  donationPublicIds,
   onClose,
 }: DonationResultViewerProps) {
   const t = useTranslations('donationResult')
-  const [files, setFiles] = useState<DonationFile[]>([])
+  const [sections, setSections] = useState<DonationResultFiles[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [downloading, setDownloading] = useState(false)
 
+  // Callers may pass a fresh array each render; refetch only when the IDs change.
+  const idsKey = donationPublicIds.join(',')
+
   useEffect(() => {
     async function fetchFiles() {
       try {
         setLoading(true)
         setError(null)
-        const result = await getAllDonationResultFiles(donationPublicId)
+        const result = await getPublicDonationResultFiles(idsKey.split(','))
+        // Units without files (rare: completing requires an upload) are left out.
+        const withFiles = result.results.filter((section) => section.files.length > 0)
 
         if (result.error) {
           setError(t(`errors.${result.error}`))
-        } else if (result.files && result.files.length > 0) {
-          setFiles(result.files)
+        } else if (withFiles.length > 0) {
+          setSections(withFiles)
         } else {
-          setError(t('errors.noImage'))
+          setError(t(`errors.${result.results[0]?.error ?? 'noImage'}`))
         }
       } catch (err) {
         setError(t('errors.loadFailed'))
@@ -59,20 +58,32 @@ export default function DonationResultViewer({
     }
 
     fetchFiles()
-  }, [donationPublicId, t])
+  }, [idsKey, t])
+
+  const isMultiple = donationPublicIds.length > 1
+  const files = useMemo(
+    () =>
+      sections.flatMap((section) =>
+        section.files.map((file) => ({ ...file, donationPublicId: section.donationPublicId }))
+      ),
+    [sections]
+  )
 
   // Prepare images for lightbox
   const lightboxImages = useMemo<LightboxImage[]>(
     () =>
-      files.map((file) => ({
-        url: file.originalUrl,
-        caption: file.name,
-        alt: file.name,
-        isVideo: file.isVideo,
-        contentType: file.contentType,
-        thumbnailUrl: file.thumbnailUrl,
-      })),
-    [files]
+      files.map((file) => {
+        const caption = isMultiple ? `${file.donationPublicId} · ${file.name}` : file.name
+        return {
+          url: file.originalUrl,
+          caption,
+          alt: caption,
+          isVideo: file.isVideo,
+          contentType: file.contentType,
+          thumbnailUrl: file.thumbnailUrl,
+        }
+      }),
+    [files, isMultiple]
   )
 
   const handleDownloadAll = async () => {
@@ -98,12 +109,12 @@ export default function DonationResultViewer({
       const JSZip = (await import('jszip')).default
       const zip = new JSZip()
 
-      // Download all files and add to zip
+      // Download all files and add to zip; one folder per donation when there are several
       for (const file of files) {
         try {
           const response = await fetch(file.originalUrl)
           const blob = await response.blob()
-          zip.file(file.name, blob)
+          zip.file(isMultiple ? `${file.donationPublicId}/${file.name}` : file.name, blob)
         } catch (err) {
           clientLogger.error('DOWNLOAD', `Failed to download file`, {
             fileName: file.name,
@@ -116,14 +127,18 @@ export default function DonationResultViewer({
       const zipBlob = await zip.generateAsync({ type: 'blob' })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(zipBlob)
-      link.download = `donation-${donationPublicId}.zip`
+      const firstId = sections[0].donationPublicId
+      link.download =
+        sections.length > 1
+          ? `donation-${firstId}-and-${sections.length - 1}-more.zip`
+          : `donation-${firstId}.zip`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(link.href)
     } catch (err) {
       clientLogger.error('DOWNLOAD', 'Failed to download zip', {
-        donationPublicId,
+        donationPublicIds: idsKey,
         error: err instanceof Error ? err.message : String(err),
       })
       alert(t('errors.downloadFailed'))
@@ -154,12 +169,14 @@ export default function DonationResultViewer({
           <div className="flex items-center justify-between border-b border-gray-200 p-6">
             <div>
               <h2 className="font-display text-2xl font-bold text-gray-900">{t('title')}</h2>
-              <p className="mt-1 text-sm text-gray-600">
-                {t('donationId')}:{' '}
-                <code className="rounded bg-gray-100 px-2 py-1 font-data text-gray-800">
-                  {donationPublicId}
-                </code>
-              </p>
+              {!isMultiple && (
+                <p className="mt-1 text-sm text-gray-600">
+                  {t('donationId')}:{' '}
+                  <code className="rounded bg-gray-100 px-2 py-1 font-data text-gray-800">
+                    {donationPublicIds[0]}
+                  </code>
+                </p>
+              )}
             </div>
             <button
               onClick={onClose}
@@ -195,7 +212,7 @@ export default function DonationResultViewer({
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   {files.map((file, index) => (
                     <button
-                      key={index}
+                      key={file.originalUrl}
                       onClick={() => openLightbox(index)}
                       className="group relative aspect-square overflow-hidden rounded-lg bg-gray-100 transition-all hover:ring-2 hover:ring-ukraine-blue-500"
                     >
@@ -224,7 +241,16 @@ export default function DonationResultViewer({
                         </div>
                       )}
                       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-2">
-                        <p className="truncate text-xs text-white">{file.name}</p>
+                        {/* Several donations share one grid, so label each tile with its donation ID */}
+                        <p
+                          className={
+                            isMultiple
+                              ? 'truncate font-data text-sm font-semibold text-white'
+                              : 'truncate text-xs text-white'
+                          }
+                        >
+                          {isMultiple ? file.donationPublicId : file.name}
+                        </p>
                       </div>
                     </button>
                   ))}

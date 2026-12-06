@@ -697,13 +697,12 @@
   "donorComments": {
     "pageTitle": "捐赠者评论",
     "title": "捐赠者评论",
-    "description": "本页评论均由在本站完成支付的捐赠者发表，每条评论旁列出了评论者捐赠过的项目。",
+    "description": "本页评论均由在本站完成支付的捐赠者发表。",
     "form": {
       "title": "发表评论",
-      "hint": "请使用捐赠时填写的邮箱和任意一个捐赠ID验证身份。捐赠ID可在支付成功邮件中找到。邮箱不会公开显示。",
       "email": "邮箱地址",
-      "emailPlaceholder": "捐赠时填写的邮箱",
-      "donationId": "捐赠ID",
+      "emailPlaceholder": "邮箱不会公开显示",
+      "donationId": "任意捐赠ID",
       "donationIdPlaceholder": "例如：1-A1B2C3",
       "displayName": "显示名称",
       "displayNamePlaceholder": "姓名或昵称",
@@ -777,8 +776,7 @@
     "totalDonations": "共 {count} 条捐赠记录",
     "units": "{count} 份",
     "unitBreakdown": "{count} × {amount}",
-    "clickToViewResult": "点击查看结果",
-    "viewResultFor": "查看 {id} 的结果"
+    "clickToViewResult": "点击查看结果"
   },
   "donationResult": {
     "title": "捐赠结果",

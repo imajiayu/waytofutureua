@@ -51,7 +51,7 @@ main.min-h-screen:has(> [data-compact-page]) {
     scrollbar-width: none; /* Firefox */
   }
 
-  /* 胶囊徽章文字：基线按 Source Sans 3 的度量计算，回退字体的汉字会偏上约 0.07em，下移补齐 */
+  /* 胶囊徽章 / 按钮文字：基线按 Source Sans 3 的度量计算，回退字体的汉字会偏上约 0.07em，下移补齐 */
   .badge-text:lang(zh) {
     position: relative;
     top: 0.07em;

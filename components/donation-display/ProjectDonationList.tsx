@@ -25,7 +25,7 @@ export default function ProjectDonationList({
   const t = useTranslations('projectDonationList')
   const [donations, setDonations] = useState<ProjectDonation[]>([])
   const [loading, setLoading] = useState(false)
-  const [viewResultDonationId, setViewResultDonationId] = useState<string | null>(null)
+  const [viewResultDonationIds, setViewResultDonationIds] = useState<string[] | null>(null)
 
   // Fetch donations when projectId changes
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function ProjectDonationList({
             key={getOrderGroupKey(group[0])}
             group={group}
             locale={locale as AppLocale}
-            onViewResult={setViewResultDonationId}
+            onViewResult={setViewResultDonationIds}
           />
         ))}
       </ul>
@@ -119,10 +119,10 @@ export default function ProjectDonationList({
       )}
 
       {/* Result Viewer Modal */}
-      {viewResultDonationId && (
+      {viewResultDonationIds && (
         <DonationResultViewer
-          donationPublicId={viewResultDonationId}
-          onClose={() => setViewResultDonationId(null)}
+          donationPublicIds={viewResultDonationIds}
+          onClose={() => setViewResultDonationIds(null)}
         />
       )}
     </div>

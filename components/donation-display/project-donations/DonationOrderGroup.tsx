@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 
+import { ImageIcon } from '@/components/icons'
 import { canViewResult, type DonationStatus } from '@/lib/donation-status'
 import { formatDate } from '@/lib/i18n-utils'
 import type { AppLocale } from '@/types'
@@ -31,7 +32,8 @@ interface Props {
   /** All rows of one payment order; only donation ID and status differ between them. */
   group: ProjectDonation[]
   locale: AppLocale
-  onViewResult: (donationPublicId: string) => void
+  /** Receives every completed unit of the order, shown together in one viewer. */
+  onViewResult: (donationPublicIds: string[]) => void
 }
 
 export default function DonationOrderGroup({ group, locale, onViewResult }: Props) {
@@ -40,32 +42,22 @@ export default function DonationOrderGroup({ group, locale, onViewResult }: Prop
   const unitCount = group.length
   const total = group.reduce((sum, donation) => sum + donation.amount, 0)
   const statusLines = splitByStatus(group)
-  const hasViewableResult = group.some((donation) => canViewResult(donation.donation_status))
+  const viewableIds = group
+    .filter((donation) => canViewResult(donation.donation_status))
+    .map((donation) => donation.donation_public_id)
   const date = formatDate(first.donated_at, locale)
   const unitsLabel = unitCount > 1 ? t('units', { count: unitCount }) : null
 
   const renderChips = (units: ProjectDonation[]) => (
     <div className="flex min-w-0 flex-wrap gap-1.5">
-      {units.map((donation) =>
-        canViewResult(donation.donation_status) ? (
-          <button
-            key={donation.id}
-            type="button"
-            aria-label={t('viewResultFor', { id: donation.donation_public_id })}
-            onClick={() => onViewResult(donation.donation_public_id)}
-            className="rounded-md bg-ukraine-blue-50 px-2 py-0.5 font-data text-[13px] text-ukraine-blue-700 transition-colors hover:bg-ukraine-blue-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ukraine-blue-500"
-          >
-            {donation.donation_public_id}
-          </button>
-        ) : (
-          <span
-            key={donation.id}
-            className="rounded-md bg-gray-100 px-2 py-0.5 font-data text-[13px] text-gray-700"
-          >
-            {donation.donation_public_id}
-          </span>
-        )
-      )}
+      {units.map((donation) => (
+        <span
+          key={donation.id}
+          className="rounded-md bg-gray-100 px-2 py-0.5 font-data text-[13px] text-gray-700"
+        >
+          {donation.donation_public_id}
+        </span>
+      ))}
     </div>
   )
 
@@ -97,8 +89,15 @@ export default function DonationOrderGroup({ group, locale, onViewResult }: Prop
           {statusLines.length === 1 && <DonationStatusBadge status={first.donation_status} />}
           <span className="md:hidden">{[unitsLabel, date].filter(Boolean).join(' · ')}</span>
           {unitsLabel && <span className="hidden md:inline">{unitsLabel}</span>}
-          {hasViewableResult && (
-            <span className="ml-auto text-xs text-ukraine-blue-500">{t('clickToViewResult')}</span>
+          {viewableIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onViewResult(viewableIds)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ukraine-blue-500 px-3 py-1 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ukraine-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ukraine-blue-500"
+            >
+              <ImageIcon className="h-4 w-4" />
+              {t('clickToViewResult')}
+            </button>
           )}
         </div>
 

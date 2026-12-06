@@ -344,7 +344,7 @@ export default function TrackDonationForm({ locale }: Props) {
       {/* Result Viewer Modal */}
       {viewResultDonationId && (
         <DonationResultViewer
-          donationPublicId={viewResultDonationId}
+          donationPublicIds={[viewResultDonationId]}
           onClose={() => setViewResultDonationId(null)}
         />
       )}

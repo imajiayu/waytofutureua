@@ -87,10 +87,7 @@ export default function DonorCommentForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <h2 className="font-body text-lg font-semibold text-gray-900">{t('form.title')}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-gray-600">{t('form.hint')}</p>
-      </div>
+      <h2 className="font-body text-lg font-semibold text-gray-900">{t('form.title')}</h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>

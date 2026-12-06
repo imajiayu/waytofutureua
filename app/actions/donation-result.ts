@@ -5,121 +5,145 @@ import { logger } from '@/lib/logger'
 import { getInternalClient } from '@/lib/supabase/action-clients'
 import { STORAGE_BUCKETS } from '@/lib/supabase/storage-buckets'
 
+// Offline donations allow up to 100 units in one order (offlineDonationSchema).
+const MAX_IDS_PER_REQUEST = 100
+
+export interface DonationResultFile {
+  name: string
+  originalUrl: string
+  thumbnailUrl: string | null
+  isImage: boolean
+  isVideo: boolean
+  size: number
+  contentType: string
+}
+
+export interface DonationResultFiles {
+  donationPublicId: string
+  files: DonationResultFile[]
+  error: string | null
+}
+
+type InternalClient = ReturnType<typeof getInternalClient>
+
+async function listResultFiles(
+  supabase: InternalClient,
+  donationPublicId: string
+): Promise<Omit<DonationResultFiles, 'donationPublicId'>> {
+  const bucket = supabase.storage.from(STORAGE_BUCKETS.donationResults)
+  const [{ data: files, error: storageError }, { data: thumbnailFiles }] = await Promise.all([
+    bucket.list(donationPublicId, { sortBy: { column: 'name', order: 'asc' } }),
+    bucket.list(`${donationPublicId}/.thumbnails`, { sortBy: { column: 'name', order: 'asc' } }),
+  ])
+
+  if (storageError) {
+    logger.error('STORAGE', 'Failed to list donation result files', {
+      donationId: donationPublicId,
+      error: storageError.message,
+    })
+    return { error: 'storageFailed', files: [] }
+  }
+
+  // 过滤掉 .thumbnails 文件夹和其他隐藏文件（如 .emptyFolderPlaceholder）
+  const originalFiles = (files ?? []).filter((file) => file.name && !file.name.startsWith('.'))
+  if (originalFiles.length === 0) {
+    return { error: 'noImage', files: [] }
+  }
+
+  const fileObjects = originalFiles.map((file, index) => {
+    const {
+      data: { publicUrl },
+    } = bucket.getPublicUrl(`${donationPublicId}/${file.name}`)
+
+    const fileTimestamp = file.name.split('.')[0]
+    let thumbnailUrl = null
+
+    if (thumbnailFiles && thumbnailFiles.length > 0) {
+      let matchingThumb = thumbnailFiles.find((thumb) =>
+        thumb.name.startsWith(fileTimestamp + '_thumb.')
+      )
+
+      if (!matchingThumb && index < thumbnailFiles.length) {
+        matchingThumb = thumbnailFiles[index]
+      }
+
+      if (!matchingThumb && thumbnailFiles.length === 1 && originalFiles.length === 1) {
+        matchingThumb = thumbnailFiles[0]
+      }
+
+      if (matchingThumb) {
+        thumbnailUrl = bucket.getPublicUrl(`${donationPublicId}/.thumbnails/${matchingThumb.name}`)
+          .data.publicUrl
+      }
+    }
+
+    const isImage =
+      file.metadata?.mimetype?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name)
+    const isVideo = file.metadata?.mimetype?.startsWith('video/') || /\.(mp4|mov)$/i.test(file.name)
+
+    return {
+      name: file.name,
+      originalUrl: publicUrl,
+      thumbnailUrl,
+      isImage,
+      isVideo,
+      size: file.metadata?.size || 0,
+      contentType: file.metadata?.mimetype || '',
+    }
+  })
+
+  return { files: fileObjects, error: null }
+}
+
 /**
- * Get all donation result files with their thumbnails
- * Returns array of files with original and thumbnail URLs
+ * Result files (with thumbnails) for one or more donations, e.g. every completed
+ * unit of one payment order. One entry per requested ID, in request order; a
+ * per-ID `error` means that donation has nothing to show.
  */
-export async function getAllDonationResultFiles(donationPublicId: string) {
+export async function getPublicDonationResultFiles(
+  donationPublicIds: string[]
+): Promise<{ error: string | null; results: DonationResultFiles[] }> {
+  const ids = [...new Set(donationPublicIds.map((id) => id?.trim()).filter(Boolean))]
+  if (ids.length === 0 || ids.length > MAX_IDS_PER_REQUEST) {
+    return { error: 'invalidDonationId', results: [] }
+  }
+
   try {
     const supabase = getInternalClient()
 
-    if (!donationPublicId || donationPublicId.trim() === '') {
-      return { error: 'invalidDonationId', files: [] }
-    }
-
-    const { data: donation, error: donationError } = await supabase
+    const { data: donations, error: donationError } = await supabase
       .from('donations')
-      .select('donation_status')
-      .eq('donation_public_id', donationPublicId)
-      .single()
+      .select('donation_public_id, donation_status')
+      .in('donation_public_id', ids)
 
-    if (donationError || !donation) {
-      return { error: 'donationNotFound', files: [] }
-    }
-
-    if (!canViewResult(donation.donation_status as DonationStatus)) {
-      logger.debug('STORAGE', 'Result files not viewable', {
-        donationId: donationPublicId,
-        status: donation.donation_status,
+    if (donationError) {
+      logger.error('STORAGE', 'Failed to load donations for result files', {
+        donationIds: ids,
+        error: donationError.message,
       })
-      return { error: 'notCompleted', files: [] }
+      return { error: 'serverError', results: [] }
     }
 
-    const [{ data: files, error: storageError }, { data: thumbnailFiles }] = await Promise.all([
-      supabase.storage.from(STORAGE_BUCKETS.donationResults).list(donationPublicId, {
-        sortBy: { column: 'name', order: 'asc' },
-      }),
-      supabase.storage
-        .from(STORAGE_BUCKETS.donationResults)
-        .list(`${donationPublicId}/.thumbnails`, {
-          sortBy: { column: 'name', order: 'asc' },
-        }),
-    ])
+    const statusById = new Map(
+      (donations ?? []).map((d) => [d.donation_public_id, d.donation_status as DonationStatus])
+    )
 
-    if (storageError) {
-      logger.error('STORAGE', 'Failed to list all donation result files', {
-        donationId: donationPublicId,
-        error: storageError.message,
+    const results = await Promise.all(
+      ids.map(async (donationPublicId): Promise<DonationResultFiles> => {
+        const status = statusById.get(donationPublicId)
+        if (!status) return { donationPublicId, error: 'donationNotFound', files: [] }
+        if (!canViewResult(status)) {
+          return { donationPublicId, error: 'notCompleted', files: [] }
+        }
+        return { donationPublicId, ...(await listResultFiles(supabase, donationPublicId)) }
       })
-      return { error: 'storageFailed', files: [] }
-    }
+    )
 
-    if (!files || files.length === 0) {
-      return { error: 'noImage', files: [] }
-    }
-
-    // 过滤掉 .thumbnails 文件夹和其他隐藏文件（如 .emptyFolderPlaceholder）
-    const originalFiles = files.filter((file) => file.name && !file.name.startsWith('.'))
-
-    const fileObjects = originalFiles.map((file, index) => {
-      const filePath = `${donationPublicId}/${file.name}`
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from(STORAGE_BUCKETS.donationResults).getPublicUrl(filePath)
-
-      const fileTimestamp = file.name.split('.')[0]
-      let thumbnailUrl = null
-
-      if (thumbnailFiles && thumbnailFiles.length > 0) {
-        let matchingThumb = thumbnailFiles.find((thumb) =>
-          thumb.name.startsWith(fileTimestamp + '_thumb.')
-        )
-
-        if (!matchingThumb && index < thumbnailFiles.length) {
-          matchingThumb = thumbnailFiles[index]
-        }
-
-        if (!matchingThumb && thumbnailFiles.length === 1 && originalFiles.length === 1) {
-          matchingThumb = thumbnailFiles[0]
-        }
-
-        if (matchingThumb) {
-          const thumbnailPath = `${donationPublicId}/.thumbnails/${matchingThumb.name}`
-          const {
-            data: { publicUrl: thumbUrl },
-          } = supabase.storage.from(STORAGE_BUCKETS.donationResults).getPublicUrl(thumbnailPath)
-          thumbnailUrl = thumbUrl
-        }
-      }
-
-      const isImage =
-        file.metadata?.mimetype?.startsWith('image/') ||
-        /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name)
-      const isVideo =
-        file.metadata?.mimetype?.startsWith('video/') || /\.(mp4|mov)$/i.test(file.name)
-
-      return {
-        name: file.name,
-        originalUrl: publicUrl,
-        thumbnailUrl,
-        isImage,
-        isVideo,
-        size: file.metadata?.size || 0,
-        contentType: file.metadata?.mimetype || '',
-      }
-    })
-
-    return {
-      files: fileObjects,
-      error: null,
-    }
+    return { error: null, results }
   } catch (error) {
-    logger.errorWithStack('STORAGE', 'getAllDonationResultFiles failed', error, {
-      donationId: donationPublicId,
+    logger.errorWithStack('STORAGE', 'getPublicDonationResultFiles failed', error, {
+      donationIds: ids,
     })
-    return {
-      error: 'serverError',
-      files: [],
-    }
+    return { error: 'serverError', results: [] }
   }
 }
