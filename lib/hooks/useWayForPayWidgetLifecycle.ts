@@ -12,17 +12,21 @@ import { clientLogger } from '@/lib/logger-client'
  * mobile-redirect-timeout state machine with 9 mirroring refs. This hook
  * encapsulates that state machine; the widget components only render UI.
  *
- * Behavior preservation requirements (0 business change):
- *   - script src + script.async + onload/onerror handlers byte-equal
+ * Invariants:
  *   - 15s script-load timeout, 10s widget-open timeout, 100ms early-detect interval
  *   - duplicate `markAsFailed` suppression via `markedAsFailedRef`
  *   - `widgetEverDetectedRef` semantics: once detected, never reset
- *   - mobile branch: setIsRedirecting(true) + 10s timeout that only fires
- *     when `!hasRedirectedRef.current && !errorRef.current`
+ *   - run() is called at most once per effect run, and never after cleanup or
+ *     after the 15s timeout has already reported failure (a late script must
+ *     not pop up the payment window for an order the UI already gave up on)
+ *   - one `<script>` tag per `scriptId`: a tag that is still loading is reused
+ *     (StrictMode remount, retry after Back); a failed tag is removed
+ *   - every timer is cleared on cleanup
+ *   - the 10s "did it open?" check re-inspects the DOM on desktop and mobile
+ *     alike before declaring a load failure
  *   - useEffect dependency is `[paymentParams]` only; option callbacks /
  *     error messages are accessed via a ref so locale/closure changes do not
- *     re-run the lifecycle (matches original behavior since onDeclined and
- *     onPending always set hasRedirectedRef before any timeout reads error)
+ *     re-run the lifecycle
  */
 
 interface PaymentParams {
@@ -85,10 +89,10 @@ export function useWayForPayWidgetLifecycle(
   const [isRedirecting, setIsRedirecting] = useState(false)
 
   const errorRef = useRef<string | null>(null)
-  const scriptLoadedRef = useRef(false)
-  const scriptLoadTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const widgetOpenCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const earlyDetectionIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const scriptLoadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const widgetOpenCheckTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mobileRedirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const earlyDetectionIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const hasRedirectedRef = useRef(false)
   const widgetOpenedRef = useRef(false)
   const widgetEverDetectedRef = useRef(false)
@@ -107,6 +111,37 @@ export function useWayForPayWidgetLifecycle(
 
   useEffect(() => {
     const { paymentParams } = optionsRef.current
+
+    // Set by cleanup (unmount, paymentParams change, StrictMode's simulated
+    // remount). Nothing scheduled by a torn-down run may call run() or mark the
+    // order as failed — otherwise a script that finishes loading after the user
+    // switched project / closed the sheet pops up the payment window for the
+    // abandoned order.
+    let disposed = false
+    // The 15s load timeout has already reported failure (error shown, order
+    // marked widget_load_failed, Back button visible). A script that arrives
+    // later must not open the widget on top of that state.
+    let scriptTimedOut = false
+    let detachScriptListeners: (() => void) | null = null
+
+    // Every timeout of this run goes through `schedule` so cleanup can clear them
+    // all and a callback that was already queued still checks `disposed`.
+    const pendingTimeouts = new Set<ReturnType<typeof setTimeout>>()
+    const schedule = (fn: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        pendingTimeouts.delete(id)
+        if (!disposed) fn()
+      }, ms)
+      pendingTimeouts.add(id)
+      return id
+    }
+
+    const stopEarlyDetection = () => {
+      if (earlyDetectionIntervalRef.current) {
+        clearInterval(earlyDetectionIntervalRef.current)
+        earlyDetectionIntervalRef.current = null
+      }
+    }
 
     const markAsFailed = async (reason: string) => {
       if (markedAsFailedRef.current) return
@@ -161,58 +196,86 @@ export function useWayForPayWidgetLifecycle(
 
     window.addEventListener('error', handleWindowError, true)
 
+    const failScriptLoad = (reason: string) => {
+      setError(optionsRef.current.errorMessages.paymentLoadFailed)
+      setIsLoading(false)
+      // Mark donation as widget_load_failed
+      markAsFailed(reason)
+    }
+
     // Load WayForPay widget script
     const loadWayForPayScript = () => {
-      if (scriptLoadedRef.current) {
-        initializeWidget()
-        return
-      }
-
-      // Check if we're online
-      if (!navigator.onLine) {
-        const { errorMessages } = optionsRef.current
-        setError(errorMessages.networkError)
-        setIsLoading(false)
-        markAsFailed('User is offline')
+      // Script already executed (an earlier attempt, or the other widget's tag).
+      // Defer one tick: StrictMode mounts → unmounts → remounts synchronously,
+      // so only the surviving run gets to call run().
+      if (window.Wayforpay) {
+        schedule(initializeWidget, 0)
         return
       }
 
       const { scriptId, errorMessages } = optionsRef.current
+      let script = document.getElementById(scriptId) as HTMLScriptElement | null
 
-      const script = document.createElement('script')
-      script.src = 'https://secure.wayforpay.com/server/pay-widget.js'
-      script.id = scriptId
-      script.async = true
+      // Loaded earlier but did not define window.Wayforpay — initializeWidget reports it.
+      if (script?.dataset.loaded === 'true') {
+        schedule(initializeWidget, 0)
+        return
+      }
 
-      // Set timeout for script loading (15 seconds)
-      scriptLoadTimeoutRef.current = setTimeout(() => {
-        if (!scriptLoadedRef.current) {
-          setError(errorMessages.paymentLoadFailed)
+      if (!script) {
+        // Check if we're online
+        if (!navigator.onLine) {
+          setError(errorMessages.networkError)
           setIsLoading(false)
-          // Mark donation as widget_load_failed
-          markAsFailed('Script load timeout (15s)')
+          markAsFailed('User is offline')
+          return
         }
-      }, 15000)
 
-      script.onload = () => {
+        const tag = document.createElement('script')
+        tag.src = 'https://secure.wayforpay.com/server/pay-widget.js'
+        tag.id = scriptId
+        tag.async = true
+        // Tag-level bookkeeping that outlives this run: a later run (StrictMode
+        // remount, Back → resubmit after a timeout) reuses a tag that is still
+        // loading instead of appending a duplicate, and a failed tag is removed
+        // so the next attempt downloads it again.
+        tag.addEventListener('load', () => {
+          tag.dataset.loaded = 'true'
+        })
+        tag.addEventListener('error', () => tag.remove())
+        document.body.appendChild(tag)
+        script = tag
+      }
+
+      const onLoad = () => {
+        if (disposed || scriptTimedOut) return
         if (scriptLoadTimeoutRef.current) {
           clearTimeout(scriptLoadTimeoutRef.current)
         }
-        scriptLoadedRef.current = true
         initializeWidget()
       }
 
-      script.onerror = () => {
+      const onError = () => {
+        if (disposed || scriptTimedOut) return
         if (scriptLoadTimeoutRef.current) {
           clearTimeout(scriptLoadTimeoutRef.current)
         }
-        setError(errorMessages.paymentLoadFailed)
-        setIsLoading(false)
-        // Mark donation as widget_load_failed
-        markAsFailed('Script load error')
+        failScriptLoad('Script load error')
       }
 
-      document.body.appendChild(script)
+      const loadingScript = script
+      loadingScript.addEventListener('load', onLoad)
+      loadingScript.addEventListener('error', onError)
+      detachScriptListeners = () => {
+        loadingScript.removeEventListener('load', onLoad)
+        loadingScript.removeEventListener('error', onError)
+      }
+
+      // Set timeout for script loading (15 seconds)
+      scriptLoadTimeoutRef.current = schedule(() => {
+        scriptTimedOut = true
+        failScriptLoad('Script load timeout (15s)')
+      }, 15000)
     }
 
     const initializeWidget = () => {
@@ -275,43 +338,31 @@ export function useWayForPayWidgetLifecycle(
         // This helps detect widget opening even if user closes it quickly
         const doEarlyCheck = () => {
           if (checkWidgetOpened()) {
-            if (earlyDetectionIntervalRef.current) {
-              clearInterval(earlyDetectionIntervalRef.current)
-              earlyDetectionIntervalRef.current = null
-            }
+            stopEarlyDetection()
             return true
           }
           return false
         }
 
         // Immediate check after run() is called
-        setTimeout(() => doEarlyCheck(), 50)
-        setTimeout(() => doEarlyCheck(), 150)
+        schedule(doEarlyCheck, 50)
+        schedule(doEarlyCheck, 150)
 
         // Then check every 100ms
-        earlyDetectionIntervalRef.current = setInterval(() => {
-          if (doEarlyCheck()) return
-        }, 100)
+        stopEarlyDetection()
+        earlyDetectionIntervalRef.current = setInterval(doEarlyCheck, 100)
 
         // Stop early detection after 2 seconds (widget should definitely be open by then)
-        setTimeout(() => {
-          if (earlyDetectionIntervalRef.current) {
-            clearInterval(earlyDetectionIntervalRef.current)
-            earlyDetectionIntervalRef.current = null
-          }
-        }, 2000)
+        schedule(stopEarlyDetection, 2000)
 
         // Check if widget opened successfully after a delay (10 seconds)
         // This gives WayForPay time to create its DOM elements
         // IMPORTANT: Skip this check on mobile devices - they use redirect mode and won't have DOM elements
         if (!isMobileDevice()) {
-          widgetOpenCheckTimeoutRef.current = setTimeout(() => {
-            if (earlyDetectionIntervalRef.current) {
-              clearInterval(earlyDetectionIntervalRef.current)
-              earlyDetectionIntervalRef.current = null
-            }
+          widgetOpenCheckTimeoutRef.current = schedule(() => {
+            stopEarlyDetection()
 
-            // Skip if check already completed (prevents duplicate runs from React Strict Mode or re-renders)
+            // Skip if check already completed
             if (widgetCheckCompletedRef.current) {
               return
             }
@@ -346,18 +397,24 @@ export function useWayForPayWidgetLifecycle(
           setIsLoading(false)
 
           // After 10 seconds, if still no redirect, show error
-          setTimeout(() => {
-            if (!hasRedirectedRef.current && !errorRef.current) {
-              setIsRedirecting(false)
-              setError(optionsRef.current.errorMessages.popupBlocked)
-              // Mark as failed if widget never opened (popup likely blocked)
-              if (!widgetOpenedRef.current && !widgetEverDetectedRef.current) {
-                const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown'
-                markAsFailed(
-                  `Mobile: Redirect timeout after 10s - popup likely blocked (UA: ${userAgent.substring(0, 50)})`
-                )
-              }
+          mobileRedirectTimeoutRef.current = schedule(() => {
+            if (hasRedirectedRef.current || errorRef.current) return
+
+            // Same last-chance check as the desktop branch: a callback already
+            // fired, or the widget was inserted into this page — possibly after
+            // the 2s early-detection window closed. It is open, not blocked.
+            if (widgetOpenedRef.current || widgetEverDetectedRef.current || checkWidgetOpened()) {
+              widgetOpenedRef.current = true
+              return
             }
+
+            setIsRedirecting(false)
+            setError(optionsRef.current.errorMessages.popupBlocked)
+            // Widget never opened (popup likely blocked)
+            const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown'
+            markAsFailed(
+              `Mobile: Redirect timeout after 10s - popup likely blocked (UA: ${userAgent.substring(0, 50)})`
+            )
           }, 10000)
         } else {
           setIsLoading(false)
@@ -380,16 +437,20 @@ export function useWayForPayWidgetLifecycle(
 
     // Cleanup
     return () => {
+      disposed = true
       window.removeEventListener('error', handleWindowError, true)
-      if (scriptLoadTimeoutRef.current) {
-        clearTimeout(scriptLoadTimeoutRef.current)
+      // The <script> tag itself stays (it may still be loading and a later run can
+      // reuse it); only this run's load/error handlers are detached.
+      detachScriptListeners?.()
+      pendingTimeouts.forEach(clearTimeout)
+      pendingTimeouts.clear()
+      scriptLoadTimeoutRef.current = null
+      widgetOpenCheckTimeoutRef.current = null
+      if (mobileRedirectTimeoutRef.current) {
+        clearTimeout(mobileRedirectTimeoutRef.current)
+        mobileRedirectTimeoutRef.current = null
       }
-      if (widgetOpenCheckTimeoutRef.current) {
-        clearTimeout(widgetOpenCheckTimeoutRef.current)
-      }
-      if (earlyDetectionIntervalRef.current) {
-        clearInterval(earlyDetectionIntervalRef.current)
-      }
+      stopEarlyDetection()
     }
   }, [options.paymentParams])
 

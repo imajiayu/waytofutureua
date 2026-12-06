@@ -16,6 +16,11 @@ function getPid(): number {
   return pid
 }
 
+/** Our merchant id, for checking that a callback is about our own order. */
+export function getEPayPid(): number {
+  return getPid()
+}
+
 function getRate(): number {
   const rate = parseFloat(process.env.NEXT_PUBLIC_EPAY_USD_CNY_RATE || '0')
   if (!rate) throw new Error('NEXT_PUBLIC_EPAY_USD_CNY_RATE is not configured')
@@ -25,6 +30,14 @@ function getRate(): number {
 /** Convert USD to CNY string (2 decimal places, float-safe). */
 export function usdToCny(usd: number): string {
   return (Math.round(usd * getRate() * 100) / 100).toFixed(2)
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 /** POST application/x-www-form-urlencoded and return parsed JSON. */
@@ -99,6 +112,16 @@ export async function createEPayPayment(params: {
       orderReference: params.orderReference,
     })
     throw new Error(`EPay error: ${result.msg || 'unknown error'}`)
+  }
+
+  // The browser is sent straight to pay_info (window.location.href). Anything but
+  // an https URL — a QR payload, a relative path, javascript: — must not get there.
+  if (!isHttpsUrl(result.pay_info)) {
+    logger.error('PAYMENT:EPAY', 'Create payment returned a non-https pay_info', {
+      payType: result.pay_type,
+      orderReference: params.orderReference,
+    })
+    throw new Error('EPay error: unexpected payment URL')
   }
 
   logger.info('PAYMENT:EPAY', 'Payment order created', {

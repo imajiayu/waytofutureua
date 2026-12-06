@@ -39,7 +39,9 @@ export default function DonationStatusSection({
           <div className="mt-4 border-t border-gray-300 pt-4">
             {!newStatus && (
               <div className="mb-3 rounded bg-blue-50 p-3 text-sm text-blue-700">
-                👆 Click the next status in the progress bar above to continue
+                {currentStatus === 'refunding'
+                  ? '👆 Use "Mark as Refunded" above once the refund has been made'
+                  : '👆 Click the next status in the progress bar above to continue'}
               </div>
             )}
 
@@ -70,7 +72,7 @@ export default function DonationStatusSection({
               This donation cannot be updated. Current status: <strong>{currentStatus}</strong>
               {isRefundStatus(currentStatus) && (
                 <div className="mt-2 text-xs">
-                  ℹ️ Refund statuses are managed automatically by WayForPay and cannot be modified
+                  ℹ️ This refund status is set by the payment gateway and cannot be modified
                   manually.
                 </div>
               )}

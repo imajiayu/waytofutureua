@@ -1,5 +1,5 @@
 type StatusBannerProps = {
-  type: 'failed' | 'processing' | 'success'
+  type: 'failed' | 'processing' | 'success' | 'refund'
   title: string
   description: string
   amount: number
@@ -27,6 +27,14 @@ const STATUS_STYLES = {
     title: 'text-life-900',
     description: 'text-life-800',
     amount: 'text-life-700',
+  },
+  // Neutral: neither a success to celebrate nor a failure to fix.
+  refund: {
+    container: 'bg-gray-50 border-l-4 border-gray-400',
+    icon: 'text-gray-600',
+    title: 'text-gray-900',
+    description: 'text-gray-700',
+    amount: 'text-gray-700',
   },
 } as const
 
@@ -63,6 +71,16 @@ const STATUS_ICONS = {
         fillRule="evenodd"
         d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
         clipRule="evenodd"
+      />
+    </svg>
+  ),
+  refund: (
+    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z"
       />
     </svg>
   ),

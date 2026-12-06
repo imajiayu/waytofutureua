@@ -11,11 +11,10 @@ export const revalidate = 0
 /**
  * Secure Public API for Order Donations Query
  *
- * Security Improvements:
- * - Uses anonymous client (RLS enforced)
- * - Queries secure view (order_donations_secure)
- * - Email is obfuscated (j***e@e***.com)
- * - Donor name excluded for privacy
+ * - Anonymous client; reads through the RPC get_order_donations(), which only
+ *   matches one exact order reference. The underlying view is no longer
+ *   directly readable (it used to list every order reference to anyone).
+ * - Email is obfuscated (j***e@e***.com), donor name excluded
  */
 export async function GET(
   request: Request,
@@ -24,21 +23,16 @@ export async function GET(
   const params = await props.params
   const { orderReference } = params
 
-  if (!orderReference) {
+  if (!orderReference || orderReference.length > 255) {
     return NextResponse.json({ error: 'Order reference is required' }, { status: 400 })
   }
 
   try {
-    // SECURITY: Use anonymous client - RLS enforced via secure view
     const supabase = createAnonClient()
 
-    // Query secure view instead of raw donations table
-    // This view obfuscates email and excludes donor_name
-    const { data: donations, error } = await supabase
-      .from('order_donations_secure')
-      .select('*')
-      .eq('order_reference', orderReference)
-      .order('id', { ascending: true })
+    const { data: donations, error } = await supabase.rpc('get_order_donations', {
+      p_order_reference: orderReference,
+    })
 
     if (error) {
       logger.error('API', 'Error fetching order donations', {

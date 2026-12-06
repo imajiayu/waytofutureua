@@ -85,7 +85,7 @@
 | 失败   | expired, declined, failed              |
 | 退款   | refunding, refund_processing, refunded |
 
-**管理员可修改**: paid → confirmed → delivering → completed
+**管理员可修改**: paid → confirmed → delivering → completed；人工退款后 refunding → refunded
 
 ### 义卖订单状态 (7个)
 
@@ -151,7 +151,7 @@ waytofutureua/
 │   │   ├── donate/               # 捐赠流程
 │   │   │   ├── [id]/             # 项目直链路由（SSR + SEO，/donate/{id}）
 │   │   │   └── success/          # 支付成功页
-│   │   ├── track-donation/       # 捐赠追踪
+│   │   ├── track-donation/       # 捐赠追踪（confirm-refund/ 为退款确认邮件的落地页）
 │   │   ├── comments/             # 捐赠者评论墙
 │   │   ├── unsubscribed/         # 取消订阅页
 │   │   ├── market/               # 义卖市场
@@ -173,7 +173,7 @@ waytofutureua/
 │   │   ├── admin/                # 拆分：auth / projects / donations / offline-donations / donation-files / analytics / donor-comments
 │   │   ├── donation.ts           # 捐赠创建
 │   │   ├── donation-result.ts    # 结果查询
-│   │   ├── track-donation.ts     # 追踪和退款
+│   │   ├── track-donation.ts     # 追踪和退款（requestRefund 发确认邮件，confirmRefund 执行）
 │   │   ├── subscription.ts       # 订阅操作
 │   │   ├── donor-comments.ts     # 捐赠者评论提交 + 加载更多
 │   │   ├── email-broadcast.ts    # 群发邮件
@@ -189,6 +189,7 @@ waytofutureua/
 │       ├── webhooks/wayforpay-market/ # WayForPay 义卖支付回调
 │       ├── webhooks/nowpayments/ # NOWPayments 加密货币回调
 │       ├── webhooks/epay/        # EPay 微信/支付宝回调（GET 请求）
+│       ├── cron/reconcile-epay/  # EPay 每日对账（Vercel Cron，需 CRON_SECRET）
 │       ├── webhooks/resend-inbound/ # 入站邮件转发
 │       ├── donations/            # 捐赠 API
 │       ├── donate/success-redirect/ # 重定向
@@ -415,12 +416,28 @@ needsFileUpload(from, to) // 转换是否需要上传文件
 1. 选择项目 → 2. 填写表单 → 3. 选择微信支付或支付宝
 → 4. createEPayDonation()（创建 pending 记录 + 获取支付 URL）
 → 5. 浏览器跳转服务商收银台（method='jump'，适配微信内/H5/PC）
-→ 6. 用户完成支付 → 7. GET Webhook 更新状态（仅 TRADE_SUCCESS）→ 8. 发送邮件
+→ 6. 用户完成支付 → 7. GET Webhook（验签 + pid + 我方密钥查单确认）→ paid → 8. 发送邮件
 → 9. 平台跳转 return_url（/donate/success）→ 10. 展示捐赠详情
 ```
 
+**EPay 回调不能只看签名**：平台密钥对由该实例所有商户共用，其他商户能让平台给我们发签名合法的回调。
+`settleEPayOrder()`（`lib/payment/epay/settle.ts`）用我方商户密钥查单确认已支付后才写 `paid`；
+回调丢失由每日对账任务 `/api/cron/reconcile-epay` 补记。
+
 **EPay 退款特性**：退款为同步 API，无 webhook。退款成功直接写 `refunded`；
 若 API 拒绝或网络失败，写 `refunding` 作为人工介入标记，由管理员手动处理。
+
+### 捐赠退款流程（需邮件确认）
+
+```
+追踪页（邮箱 + 已到账的捐赠编号）→ requestRefund()：校验资格，向捐赠登记邮箱发确认链接（不退款）
+→ 捐赠者打开 /track-donation/confirm-refund?token=… → 按「确认退款」→ confirmRefund()
+→ 先用条件更新把可退行锁成 refunding（锁不全就放弃，防并发双退）→ 调网关 → 写结果
+```
+
+捐赠编号出现在公开捐赠列表上，「邮箱 + 编号」不足以证明身份，所以退款必须经邮箱确认。
+令牌是无状态 HMAC 签名（`lib/refund-token.ts`，24 小时有效，密钥默认由 `SUPABASE_SERVICE_ROLE_KEY` 派生）。
+落地页 GET 只展示明细，不退款（邮件安全扫描会预取链接）。
 
 **已停运服务商不可退款**：商户密钥只有当前启用的那一套，历史实例（如 2026-09 停运的
 QmmPay）既签不出有效请求、站点往往也已关停。`requestRefund` 对其提前返回
@@ -506,6 +523,12 @@ EPAY_MERCHANT_PRIVATE_KEY=
 EPAY_PLATFORM_PUBLIC_KEY=
 NEXT_PUBLIC_EPAY_USD_CNY_RATE=
 
+# Vercel Cron（EPay 每日对账鉴权；未配置时对账接口拒绝执行）
+CRON_SECRET=
+
+# 退款确认令牌密钥（可选，缺省由 SUPABASE_SERVICE_ROLE_KEY 派生；更换会使未使用的确认链接失效）
+REFUND_TOKEN_SECRET=
+
 # Cloudinary (可选)
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
@@ -546,10 +569,17 @@ supabase gen types typescript --linked > types/database.ts
 
 - RLS 策略保护所有表（含 `market_*` 表）
 - `is_admin()` 通过邮箱白名单判断（非 `auth.uid() IS NOT NULL`），支持两类认证用户共存（管理员密码登录 vs 买家 OTP）
-- 状态转换通过 RLS 策略约束（如 `pending → widget_load_failed` 仅允许本人操作），不得绕过 RLS 用 Service Role 替代
-- Service Role 仅用于 Webhook 回调、管理员操作、SECURITY DEFINER 函数调用
+- 客户端角色（anon / 非 admin 的 authenticated）对 `donations` 没有写权限：线上 pending 行由 Server Action
+  完成全部校验后用 Service Role 写入（`app/actions/donation/_shared.ts`）。曾经的 anon INSERT 策略让任何人能
+  自选邮箱、编号、订单号伪造记录，已于迁移 `20261206150000` 删除——不要为了「少用 Service Role」把它加回来
+- `pending → widget_load_failed` 经 SECURITY DEFINER 函数 `mark_donation_widget_failed()`，只能改这一种转换
+- Service Role 用于：Webhook 回调、捐赠创建与追踪/退款（Server Action 内校验后）、管理员操作、SECURITY DEFINER 函数调用
+- 追踪页校验 RPC `get_donations_by_email_verified` 仅 service_role 可调，由带限流的 Server Action 调用；
+  按订单查询走 `get_order_donations()`，`order_donations_secure` 视图不对客户端开放
+- 支付回调写 `paid` 前核对金额（WayForPay / NOWPayments）或用我方密钥查单（EPay）；数据库出错时让网关重试
 - `decrement_stock` / `restore_stock` 为 SECURITY DEFINER 函数，仅 service_role 可调用（防止买家直接操纵库存）
-- 触发器保护不可变字段（捐赠 + 义卖订单）
+- 触发器保护不可变字段（捐赠 + 义卖订单）；捐赠状态转换对 admin 和 service_role 都有数据库层白名单
+  （与 `lib/donation-status.ts` 同步维护），删除捐赠会快照进 `donation_deletions`
 - 状态转换数据库级验证 + Server Action 乐观锁（`.eq('status', currentStatus)`）
 - 邮箱混淆保护隐私（`market_orders_public` 视图 SQL 层脱敏）
 - 双重验证防枚举攻击
@@ -613,6 +643,7 @@ getTranslatedText(project.project_name_i18n, locale, fallback)
 - WayForPay 义卖 Webhook: `https://domain.com/api/webhooks/wayforpay-market`
 - NOWPayments IPN: `https://domain.com/api/webhooks/nowpayments`
 - EPay 回调（GET）: `https://domain.com/api/webhooks/epay`（notify_url 每次请求动态传入；商户后台需把生产域名加进「授权支付域名」）
+- Vercel 环境变量 `CRON_SECRET`：EPay 每日对账（`vercel.json` 的 `crons`）依赖它鉴权
 - Resend 域名验证 (SPF, DKIM, DMARC)
 - Resend Inbound Webhook: `https://domain.com/api/webhooks/resend-inbound`
 - Cloudinary 配置 (可选)

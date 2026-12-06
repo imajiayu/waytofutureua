@@ -30,7 +30,7 @@ import SubmitSection from './sections/SubmitSection'
 import TipSection from './sections/TipSection'
 import TotalSummarySection from './sections/TotalSummarySection'
 import type { FieldKey } from './sections/types'
-import { clampAmount } from './sections/utils'
+import { clampAmount, isHttpsUrl, isValidDonorEmail } from './sections/utils'
 // 支付组件懒加载：首屏 idle 状态全不渲染，用户填表 → 点击后才按 processingState 逐步加载。
 // 三套支付集成（WayForPay/NOWPayments/EPay）+ selector 移出首屏 bundle，改善 donate 页 FCP。
 const paymentLoading = () => (
@@ -303,8 +303,7 @@ export default function DonationFormCard({
       showFieldError('email', t('validation.emailRequired'), emailInputRef)
       return false
     }
-    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-    if (!emailPattern.test(trimmedEmail)) {
+    if (!isValidDonorEmail(trimmedEmail)) {
       showFieldError('email', t('validation.emailInvalid'), emailInputRef)
       return false
     }
@@ -448,16 +447,12 @@ export default function DonationFormCard({
       }
     } catch (err) {
       if (activeProjectIdRef.current !== requestProjectId) return
+      // The action itself never throws (it maps every failure to `success: false`);
+      // reaching here means the request didn't complete — network or transport error.
       clientLogger.error('FORM:DONATION', 'Error creating payment intent', {
         error: err instanceof Error ? err.message : String(err),
       })
-      if (err instanceof Error && err.message.includes('email')) {
-        setError(t('errors.invalidEmail'))
-      } else if (err instanceof Error && err.message.includes('validation')) {
-        setError(t('errors.validationError'))
-      } else {
-        setError(t('errors.serverError'))
-      }
+      setError(t('errors.serverError'))
       setProcessingState('error')
     }
   }
@@ -553,16 +548,11 @@ export default function DonationFormCard({
       }
     } catch (err) {
       if (activeProjectIdRef.current !== requestProjectId) return
+      // See handlePaymentMethodSelect: only a failed request lands here.
       clientLogger.error('FORM:DONATION', 'Error creating crypto payment', {
         error: err instanceof Error ? err.message : String(err),
       })
-      if (err instanceof Error && err.message.includes('email')) {
-        setError(t('errors.invalidEmail'))
-      } else if (err instanceof Error && err.message.includes('validation')) {
-        setError(t('errors.validationError'))
-      } else {
-        setError(t('errors.serverError'))
-      }
+      setError(t('errors.serverError'))
       setProcessingState('error')
       setIsCryptoLoading(false)
     }
@@ -648,7 +638,20 @@ export default function DonationFormCard({
       // method='jump' → payInfo is a redirect URL. Navigate directly; the platform's
       // cashier page handles the environment (WeChat / mobile / PC). The
       // 'creating' panel stays visible until the browser navigates away.
-      window.location.href = result.paymentData!.payInfo
+      // Only an absolute https URL is followed: a QR payload or a relative path would
+      // land on a 404, and a `javascript:` URL would run on this origin (CSP allows
+      // inline script). The pending record is left for the provider to expire.
+      const payInfo = result.paymentData?.payInfo
+      if (!isHttpsUrl(payInfo)) {
+        clientLogger.error('FORM:DONATION', 'EPay returned a non-https redirect target', {
+          orderReference: result.orderReference,
+          payType: result.paymentData?.payType,
+        })
+        setError(t('errors.paymentLoadFailed'))
+        setProcessingState('error')
+        return
+      }
+      window.location.href = payInfo
     } catch (err) {
       if (activeProjectIdRef.current !== requestProjectId) return
       clientLogger.error('FORM:DONATION', 'Error creating EPay payment', {
@@ -660,7 +663,7 @@ export default function DonationFormCard({
   }
 
   // Handler to go back to edit form
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     setShowWidget(false)
     setPaymentParams(null)
     setCryptoPaymentData(null)
@@ -669,7 +672,7 @@ export default function DonationFormCard({
     setIsCryptoLoading(false)
     setError(null)
     setFieldErrors({})
-  }
+  }, [])
 
   // Handler to go back to payment method selection
   const handleBackToMethodSelect = () => {
@@ -678,6 +681,19 @@ export default function DonationFormCard({
     setIsCryptoLoading(false)
     setError(null)
   }
+
+  // Pressing Back on an external cashier (EPay jump, WayForPay mobile redirect) can
+  // restore this page from the bfcache with the in-flight state frozen. 'creating' has
+  // no Back button, and a restored 'ready' widget re-arms its timers for an order the
+  // user already left — so a restored page starts again from the form.
+  useEffect(() => {
+    if (processingState !== 'creating' && processingState !== 'ready') return
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) handleBack()
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
+  }, [processingState, handleBack])
 
   // Show widget if user clicked submit
   if (showWidget && project) {

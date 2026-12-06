@@ -3,7 +3,13 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
-import { type DonationStatus, getStatusGroup, type StatusGroup } from '@/lib/donation-status'
+import {
+  type DonationStatus,
+  getStatusGroup,
+  isRefundPending,
+  isRefundStatus,
+  type StatusGroup,
+} from '@/lib/donation-status'
 import { clientLogger } from '@/lib/logger-client'
 import type { I18nText } from '@/types'
 
@@ -34,6 +40,30 @@ type Props = {
   locale: string
 }
 
+type OrderDisplayGroup = StatusGroup | 'refunding' | 'refunded'
+
+/**
+ * One order is one payment, but its rows can drift apart (a refund only touches the
+ * refundable units, completed ones stay completed), so decide from every row:
+ *   1. any refund row → refund state; "payment successful, email sent" would be wrong
+ *   2. any paid row → success
+ *   3. otherwise still in flight → processing. `widget_load_failed` counts here: the
+ *      donor only reaches this page via the provider's return URL, and the payment
+ *      webhook still upgrades widget_load_failed → paid.
+ *   4. otherwise → failed
+ */
+function getOrderDisplayGroup(statuses: DonationStatus[]): OrderDisplayGroup {
+  if (statuses.some(isRefundStatus)) {
+    return statuses.some(isRefundPending) ? 'refunding' : 'refunded'
+  }
+  const groups = statuses.map(getStatusGroup)
+  if (groups.includes('success')) return 'success'
+  if (groups.includes('processing') || statuses.includes('widget_load_failed')) {
+    return 'processing'
+  }
+  return 'failed'
+}
+
 export default function DonationDetails({ orderReference, locale }: Props) {
   const t = useTranslations('donateSuccess')
   const [donations, setDonations] = useState<Donation[]>([])
@@ -44,7 +74,7 @@ export default function DonationDetails({ orderReference, locale }: Props) {
 
     const fetchDonations = async () => {
       try {
-        const response = await fetch(`/api/donations/order/${orderReference}`)
+        const response = await fetch(`/api/donations/order/${encodeURIComponent(orderReference)}`)
 
         if (response.ok && isMounted) {
           const data = await response.json()
@@ -87,12 +117,40 @@ export default function DonationDetails({ orderReference, locale }: Props) {
     )
   }
 
-  // Determine status group (all donations in same group)
-  const statusGroup = getStatusGroup(donations[0].donation_status)
+  const statusGroup = getOrderDisplayGroup(donations.map((d) => d.donation_status))
   const totalAmount = donations.reduce((sum, d) => sum + Number(d.amount), 0)
   const donorEmail = donations[0].donor_email
 
   // Status-specific rendering
+  if (statusGroup === 'refunding' || statusGroup === 'refunded') {
+    return (
+      <>
+        <PageHeader
+          title={t(`status.${statusGroup}.pageTitle`)}
+          subtitle={t(`status.${statusGroup}.pageSubtitle`)}
+        />
+
+        <div className="space-y-4">
+          <StatusBanner
+            type="refund"
+            title={t(`status.${statusGroup}.title`)}
+            description={t(`status.${statusGroup}.description`)}
+            amount={totalAmount}
+            amountLabel={t('status.refund.amount')}
+          />
+
+          <DonationIdsList donations={donations} locale={locale} t={t} />
+
+          <InfoCard
+            variant="blue"
+            title={t('status.refund.trackTitle')}
+            description={t('status.refund.trackInfo')}
+          />
+        </div>
+      </>
+    )
+  }
+
   if (statusGroup === 'failed') {
     return (
       <>

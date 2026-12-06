@@ -63,21 +63,29 @@ export default function CryptoSelector({
       return
     }
 
+    // Switching currency quickly leaves the previous request in flight. Its answer
+    // belongs to the old currency: it must neither set the minimum nor clear the
+    // loading flag (which would enable Continue before this currency's minimum is in).
+    let stale = false
     const currency = selectedCrypto
     async function loadMinimum() {
+      setMinAmount(null)
       setIsLoadingMin(true)
       try {
         const result = await getNowPaymentsMinimum(currency)
-        if (result.success && result.minAmount !== undefined) {
+        if (!stale && result.success && result.minAmount !== undefined) {
           setMinAmount(result.minAmount)
         }
       } catch {
         // Ignore minimum amount errors
       } finally {
-        setIsLoadingMin(false)
+        if (!stale) setIsLoadingMin(false)
       }
     }
     loadMinimum()
+    return () => {
+      stale = true
+    }
   }, [selectedCrypto])
 
   // Filter and sort currencies

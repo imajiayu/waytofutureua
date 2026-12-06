@@ -5,7 +5,8 @@ import {
   type OnlinePaymentMethod,
   type PaymentMethod,
 } from '@/lib/payment-method'
-import { getPublicClient } from '@/lib/supabase/action-clients'
+import { getInternalClient } from '@/lib/supabase/action-clients'
+import { generateUniquePublicIds } from '@/lib/supabase/donation-public-ids'
 import { getProjectStats } from '@/lib/supabase/queries'
 import { donationFormSchema } from '@/lib/validations'
 import type { AppLocale, DonationStatus, ProjectStats } from '@/types'
@@ -25,6 +26,11 @@ import type { AppLocale, DonationStatus, ProjectStats } from '@/types'
  *   - donation row field set + values are byte-equal per provider
  *   - `generate_donation_public_id` RPC is called once per row (aggregated=1, units=quantity, +1 for tip)
  *   - the $10,000 transaction cap is the only place this limit is enforced
+ *
+ * Pending rows are written with the service-role client. Clients have no INSERT
+ * on `donations` (migration 20261206150000): the old anon policy let anyone pick
+ * donor_email / donation_public_id / order_reference and forge rows, so every
+ * field must come from this validated pipeline.
  */
 
 // ============================================================
@@ -113,6 +119,10 @@ export function createAmountLimitExceededError(
 // Pre-payment pipeline
 // ============================================================
 
+function roundCents(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
 /**
  * Run validation + project checks + amount calculation + limit enforcement,
  * generate the orderReference, and resolve localized strings.
@@ -156,15 +166,25 @@ export async function prepareDonationContext(
   let projectAmount: number
 
   if (project.aggregate_donations) {
-    // Aggregated projects: Use the amount passed from frontend
-    if (!validated.amount || validated.amount <= 0) {
+    // Aggregated projects: use the amount passed from the frontend, rounded to cents
+    // so the stored row and the gateway charge are the same number (0.001 would
+    // otherwise round the charge to 0.00 while the row keeps 0.001).
+    projectAmount = roundCents(validated.amount ?? 0)
+    if (projectAmount < 0.01) {
       return { ok: false, err: { error: 'server_error' } }
     }
-    projectAmount = validated.amount
   } else {
     // Non-aggregated projects: Calculate from unit_price * quantity
-    projectAmount = unitPrice * validated.quantity
+    if (unitPrice <= 0) {
+      logger.error('DONATION', 'Project has no unit price configured', { projectId: project.id })
+      return { ok: false, err: { error: 'server_error' } }
+    }
+    projectAmount = roundCents(unitPrice * validated.quantity)
   }
+
+  // Tips under one cent are dropped rather than written as a 0.00x row.
+  const tipAmount = roundCents(validated.tip_amount ?? 0)
+  validated.tip_amount = tipAmount >= 0.01 ? tipAmount : undefined
 
   // Check limits for non-long-term projects (target-based limits only)
   if (!project.is_long_term) {
@@ -197,10 +217,10 @@ export async function prepareDonationContext(
     }
   }
 
-  // Round to cents: projectAmount (= unitPrice * quantity for non-aggregated) plus
-  // the tip is raw float arithmetic that can drift (e.g. 0.1 * 3 = 0.30000000000000004).
-  // Rounding keeps imprecise amounts from reaching the payment gateways and the DB.
-  const totalAmount = Math.round((projectAmount + (validated.tip_amount || 0)) * 100) / 100
+  // Round to cents: the sum is raw float arithmetic that can drift
+  // (e.g. 0.1 * 3 = 0.30000000000000004). Rounding keeps imprecise amounts from
+  // reaching the payment gateways and the DB.
+  const totalAmount = roundCents(projectAmount + (validated.tip_amount || 0))
 
   // =====================================================
   // CRITICAL: Check total amount limit for ALL projects
@@ -270,96 +290,50 @@ export async function insertPendingDonations(
   paymentMethod: PaymentMethodLabel
 ): Promise<void> {
   const { validated, project, unitPrice, projectAmount, orderReference } = ctx
-  const supabase = getPublicClient()
-  const donationRecords = []
+  const supabase = getInternalClient()
 
-  // Main project donation records
-  if (project.aggregate_donations) {
-    // Aggregated mode: Create 1 record with total amount
-    const { data: donationPublicId, error: idError } = await supabase.rpc(
-      'generate_donation_public_id',
-      { project_id_input: validated.project_id }
-    )
-
-    if (idError || !donationPublicId) {
-      logger.error('DONATION', 'Failed to generate donation ID', { error: idError?.message })
-      throw idError || new Error('Failed to generate donation ID')
-    }
-
-    donationRecords.push({
-      donation_public_id: donationPublicId,
-      order_reference: orderReference,
-      project_id: validated.project_id,
-      donor_name: validated.donor_name,
-      donor_email: validated.donor_email,
-      donor_message: validated.donor_message || null,
-      contact_telegram: validated.contact_telegram || null,
-      contact_whatsapp: validated.contact_whatsapp || null,
-      amount: projectAmount, // Use project amount (excluding tip) for aggregated donations
-      currency: 'USD',
-      payment_method: paymentMethod,
-      donation_status: 'pending' as DonationStatus,
-      locale: validated.locale,
-    })
-  } else {
-    // Traditional mode: Create one record per unit
-    for (let i = 0; i < validated.quantity; i++) {
-      const { data: donationPublicId, error: idError } = await supabase.rpc(
-        'generate_donation_public_id',
-        { project_id_input: validated.project_id }
-      )
-
-      if (idError || !donationPublicId) {
-        logger.error('DONATION', 'Failed to generate donation ID', { error: idError?.message })
-        throw idError || new Error('Failed to generate donation ID')
-      }
-
-      donationRecords.push({
-        donation_public_id: donationPublicId,
-        order_reference: orderReference,
-        project_id: validated.project_id,
-        donor_name: validated.donor_name,
-        donor_email: validated.donor_email,
-        donor_message: validated.donor_message || null,
-        contact_telegram: validated.contact_telegram || null,
-        contact_whatsapp: validated.contact_whatsapp || null,
-        amount: unitPrice, // Use unit price for traditional mode
-        currency: 'USD',
-        payment_method: paymentMethod,
-        donation_status: 'pending' as DonationStatus,
-        locale: validated.locale,
-      })
-    }
+  const baseRecord = {
+    order_reference: orderReference,
+    donor_name: validated.donor_name,
+    donor_email: validated.donor_email,
+    donor_message: validated.donor_message || null,
+    contact_telegram: validated.contact_telegram || null,
+    contact_whatsapp: validated.contact_whatsapp || null,
+    currency: 'USD',
+    payment_method: paymentMethod,
+    donation_status: 'pending' as DonationStatus,
+    locale: validated.locale,
   }
 
-  // Tip donation for project 0 (if provided)
+  // Ids generated in this batch, shared across the project rows and the tip row
+  const seenIds = new Set<string>()
+
+  // Main project donation records:
+  //   aggregated     -> 1 row carrying the project amount (tip excluded)
+  //   non-aggregated -> one row per unit at unit_price
+  const rowCount = project.aggregate_donations ? 1 : validated.quantity
+  const rowAmount = project.aggregate_donations ? projectAmount : unitPrice
+  const projectIds = await generateUniquePublicIds(
+    supabase,
+    validated.project_id,
+    rowCount,
+    seenIds
+  )
+  const donationRecords = projectIds.map((donationPublicId) => ({
+    ...baseRecord,
+    donation_public_id: donationPublicId,
+    project_id: validated.project_id,
+    amount: rowAmount,
+  }))
+
+  // Tip donation for project 0 (if provided) — same order reference, one aggregated row
   if (validated.tip_amount && validated.tip_amount > 0) {
-    const { data: tipDonationId, error: tipIdError } = await supabase.rpc(
-      'generate_donation_public_id',
-      { project_id_input: 0 } // Project 0 = Rehabilitation Center Support
-    )
-
-    if (tipIdError || !tipDonationId) {
-      logger.error('DONATION', 'Failed to generate tip donation ID', {
-        error: tipIdError?.message,
-      })
-      throw tipIdError || new Error('Failed to generate tip donation ID')
-    }
-
+    const [tipDonationId] = await generateUniquePublicIds(supabase, 0, 1, seenIds)
     donationRecords.push({
+      ...baseRecord,
       donation_public_id: tipDonationId,
-      order_reference: orderReference, // Same order reference for combined payment
-      project_id: 0, // Project 0
-      donor_name: validated.donor_name,
-      donor_email: validated.donor_email,
-      donor_message: validated.donor_message || null,
-      contact_telegram: validated.contact_telegram || null,
-      contact_whatsapp: validated.contact_whatsapp || null,
-      amount: validated.tip_amount, // Tip amount (aggregated as single record)
-      currency: 'USD',
-      payment_method: paymentMethod,
-      donation_status: 'pending' as DonationStatus,
-      locale: validated.locale,
+      project_id: 0, // Project 0 = Rehabilitation Center Support
+      amount: validated.tip_amount,
     })
   }
 

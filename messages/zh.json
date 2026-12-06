@@ -530,8 +530,9 @@
     "confirmations": "确认数",
     "estimatedTime": "预计时间：5-30分钟",
     "expiresIn": "支付将在以下时间后过期",
-    "expired": "支付已过期",
-    "expiredMessage": "此支付请求已过期。请返回并重新创建。",
+    "expired": "支付时限已到",
+    "expiredMessage": "如果您已经转账，请勿重复支付。交易在区块链上确认后，捐赠会自动入账，本页面也会随之更新。您也可以在捐赠状态页面查看进度。",
+    "viewStatus": "查看捐赠状态",
     "processing": {
       "title": "正在处理支付",
       "blockchain": "正在区块链上确认...",
@@ -628,6 +629,23 @@
         "emailSentDescription": "我们已向 {email} 发送确认邮件，请查收您的邮箱。",
         "nextSteps": "下一步是什么？",
         "trackInfo": "您可以随时使用上述捐赠编号查询捐赠进度。我们会通过邮件向您更新捐赠执行情况。"
+      },
+      "refunding": {
+        "pageTitle": "退款处理中",
+        "pageSubtitle": "您的退款申请正在处理",
+        "title": "退款处理中",
+        "description": "这笔捐赠已申请退款，支付机构正在处理。款项退回所需的时间取决于支付方式。"
+      },
+      "refunded": {
+        "pageTitle": "捐赠已退款",
+        "pageSubtitle": "这笔捐赠已经退款",
+        "title": "捐赠已退款",
+        "description": "这笔捐赠已退回原支付账户，到账时间取决于您的银行或支付机构。"
+      },
+      "refund": {
+        "amount": "捐赠金额：",
+        "trackTitle": "查询捐赠",
+        "trackInfo": "您可以使用上述捐赠编号，随时在捐赠查询页面查看详情。"
       }
     }
   },
@@ -666,11 +684,11 @@
     },
     "refundDialog": {
       "title": "申请退款",
-      "description": "您确定要对此订单申请退款吗？退款将自动处理。",
+      "description": "为保护您的捐赠，退款需要邮件确认：我们会向该捐赠登记的邮箱发送确认链接，您点击链接后才会办理退款。",
       "refundableRecords": "可退款记录",
       "totalRefundAmount": "退款总金额",
       "nonRefundableNotice": "有 {count} 条记录已完成，无法退款。",
-      "confirm": "确认退款",
+      "confirm": "发送确认邮件",
       "cancel": "取消"
     },
     "errors": {
@@ -689,10 +707,34 @@
       "offlineNotRefundable": "该捐赠为线下收款，无法在线申请退款。如需帮助请联系客服。",
       "providerDiscontinued": "该笔捐赠所用的支付渠道已停止服务，无法在线退款。请联系我们，我们会为您人工处理。",
       "refundDeclined": "支付平台拒绝了退款请求。请联系客服寻求帮助。",
-      "refundApiError": "退款处理失败，请稍后重试或联系客服。"
+      "refundApiError": "退款处理失败，请稍后重试或联系客服。",
+      "rateLimited": "操作过于频繁，请稍后再试。",
+      "invalidRefundLink": "退款链接无效。请回到捐赠查询页重新申请。",
+      "expiredRefundLink": "退款链接已过期。请回到捐赠查询页重新申请。"
     },
     "noDonationsFound": "未找到捐赠记录",
-    "commentPrompt": "已完成支付的捐赠者可以在「捐赠者评论」页面发表评论。"
+    "commentPrompt": "已完成支付的捐赠者可以在「捐赠者评论」页面发表评论。",
+    "refundEmailSent": "确认链接已发送到该捐赠登记的邮箱。请在 24 小时内点击邮件中的链接，之后才会办理退款。",
+    "confirmRefund": {
+      "pageTitle": "确认退款",
+      "title": "请确认退款",
+      "description": "确认后，以下捐赠将原路退回。",
+      "projects": "项目",
+      "donationIds": "捐赠编号",
+      "amount": "退款金额",
+      "confirm": "确认退款",
+      "backToTrack": "返回捐赠查询",
+      "result": {
+        "refunded": "退款已完成",
+        "refund_processing": "退款已提交",
+        "refunding": "退款申请已登记"
+      },
+      "resultDetail": {
+        "refunded": "到账时间以您的银行或支付平台为准。我们也给您发送了一封邮件。",
+        "refund_processing": "支付平台正在处理退款，完成后我们会发邮件通知您。",
+        "refunding": "这笔退款需要人工办理，完成后我们会发邮件通知您。"
+      }
+    }
   },
   "donorComments": {
     "pageTitle": "捐赠者评论",

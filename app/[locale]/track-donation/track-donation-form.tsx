@@ -9,7 +9,7 @@ import { requestRefund, trackDonations } from '@/app/actions/track-donation'
 import { SearchIcon } from '@/components/icons'
 import GlobalLoadingSpinner from '@/components/layout/GlobalLoadingSpinner'
 import { usePathname, useRouter } from '@/i18n/navigation'
-import { canRequestRefund, type DonationStatus, SUCCESS_STATUSES } from '@/lib/donation-status'
+import { canRequestRefund, SUCCESS_STATUSES } from '@/lib/donation-status'
 import { DONOR_COMMENT_PREFILL_KEY, type DonorCommentPrefill } from '@/lib/donor-comments'
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock'
 import { clientLogger } from '@/lib/logger-client'
@@ -42,6 +42,11 @@ export default function TrackDonationForm({ locale }: Props) {
   const [confirmRefundId, setConfirmRefundId] = useState<string | null>(null)
   const [viewResultDonationId, setViewResultDonationId] = useState<string | null>(null)
   const [refundErrors, setRefundErrors] = useState<Record<string, string>>({})
+  const [refundNotices, setRefundNotices] = useState<Record<string, string>>({})
+  const [refundRequesting, setRefundRequesting] = useState<Record<string, boolean>>({})
+  // The email that produced the current results. Refunds and the comment prefill use
+  // this, not the input box, which the user may have edited since.
+  const [queriedEmail, setQueriedEmail] = useState('')
   const router = useRouter()
   const pathname = usePathname()
   const [isNavigating, setIsNavigating] = useState(false)
@@ -52,53 +57,56 @@ export default function TrackDonationForm({ locale }: Props) {
 
   // 用于追踪上次自动查询的参数，避免重复查询
   const lastAutoQueryParams = useRef<{ email: string; id: string } | null>(null)
+  // 每次查询递增；只采用最新一次查询的结果，先发后到的旧响应直接丢弃
+  const queryIdRef = useRef(0)
 
-  // 自动查询函数
-  const handleAutoQuery = useCallback(
-    async (queryEmail: string, queryId: string) => {
+  const runQuery = useCallback(
+    async (queryEmail: string, queryId: string): Promise<boolean> => {
+      const requestId = ++queryIdRef.current
       setError('')
       setDonations(null)
       setRefundErrors({})
+      setRefundNotices({})
       setLoading(true)
 
       try {
         const result = await trackDonations({ email: queryEmail, donationId: queryId })
+        if (requestId !== queryIdRef.current) return false
         if (result.error) {
           setError(t(`errors.${result.error}`))
-        } else if (result.donations) {
-          setDonations(result.donations as TrackDonation[])
+          return false
         }
-      } catch (err) {
-        setError(t('errors.serverError'))
+        setDonations((result.donations ?? []) as TrackDonation[])
+        setQueriedEmail(queryEmail)
+        return true
+      } catch {
+        if (requestId === queryIdRef.current) setError(t('errors.serverError'))
+        return false
       } finally {
-        setLoading(false)
+        if (requestId === queryIdRef.current) setLoading(false)
       }
     },
     [t]
   )
 
-  // 如果 URL 有参数，自动触发查询（仅在参数改变或首次加载时）
+  // URL 带参数时自动查询（首次加载或参数变化时）。只依赖 searchParams：
+  // 手动查询会先清空结果，若这里也依赖 donations，就会用 URL 里的旧参数再查一遍。
   useEffect(() => {
     const urlEmail = searchParams.get('email')
     const urlId = searchParams.get('id')
 
-    // 如果 URL 没有参数，跳过
     if (!urlEmail || !urlId) return
 
-    // 如果已经有查询结果且参数未变，跳过（防止切换语言时重复查询）
     if (
-      donations &&
       lastAutoQueryParams.current?.email === urlEmail &&
       lastAutoQueryParams.current?.id === urlId
     ) {
       return
     }
 
-    // 记录本次查询参数
     lastAutoQueryParams.current = { email: urlEmail, id: urlId }
-
-    handleAutoQuery(urlEmail, urlId)
-  }, [searchParams, donations, handleAutoQuery])
+    runQuery(urlEmail, urlId)
+  }, [searchParams, runQuery])
 
   // Lock body scroll when confirmation dialog is open
   useBodyScrollLock(!!confirmRefundId)
@@ -123,114 +131,61 @@ export default function TrackDonationForm({ locale }: Props) {
       return
     }
 
-    setDonations(null)
-    setRefundErrors({})
-    setLoading(true)
-
-    try {
-      const result = await trackDonations({ email: trimmedEmail, donationId: trimmedId })
-      if (result.error) {
-        setError(t(`errors.${result.error}`))
-      } else if (result.donations) {
-        setDonations(result.donations as TrackDonation[])
-        // 查询成功后更新 URL，这样切换语言时能保留查询参数
-        const url = new URL(window.location.href)
-        url.searchParams.set('email', trimmedEmail)
-        url.searchParams.set('id', trimmedId)
-        window.history.replaceState({}, '', url.toString())
-        // 同时更新 lastAutoQueryParams，防止 useEffect 重复查询
-        lastAutoQueryParams.current = { email: trimmedEmail, id: trimmedId }
-      }
-    } catch (err) {
-      setError(t('errors.serverError'))
-    } finally {
-      setLoading(false)
+    const ok = await runQuery(trimmedEmail, trimmedId)
+    if (ok) {
+      // 先记下参数，再改 URL：replaceState 会触发 searchParams 变化，effect 据此跳过重复查询
+      lastAutoQueryParams.current = { email: trimmedEmail, id: trimmedId }
+      // 查询成功后更新 URL，这样切换语言时能保留查询参数
+      const url = new URL(window.location.href)
+      url.searchParams.set('email', trimmedEmail)
+      url.searchParams.set('id', trimmedId)
+      window.history.replaceState({}, '', url.toString())
     }
   }
 
-  function handleRequestRefund(orderReference: string) {
-    // Get a REFUNDABLE donation ID from this order for verification
-    // Must be paid/confirmed/delivering status, NOT completed
+  async function handleRequestRefund(orderReference: string) {
+    // Prove ownership with a refundable (paid/confirmed/delivering) donation of this order
     const refundableDonation = donations?.find(
       (d) => d.order_reference === orderReference && canRequestRefund(d.donation_status)
     )
+    setConfirmRefundId(null)
     if (!refundableDonation) {
-      setError(t('errors.cannotRefundCompleted'))
+      setRefundErrors((prev) => ({ ...prev, [orderReference]: t('errors.cannotRefundCompleted') }))
       return
     }
 
-    // 立即关闭确认窗口，清除此订单的旧错误
-    setConfirmRefundId(null)
     setError('')
     setRefundErrors((prev) => {
       const next = { ...prev }
       delete next[orderReference]
       return next
     })
+    setRefundRequesting((prev) => ({ ...prev, [orderReference]: true }))
 
-    // 立即更新UI为"refunding"状态（乐观更新）- 只更新可退款的记录
-    setDonations((prev) =>
-      prev
-        ? prev.map((d) =>
-            d.order_reference === orderReference && canRequestRefund(d.donation_status)
-              ? { ...d, donation_status: 'refunding' as DonationStatus }
-              : d
-          )
-        : null
-    )
-
-    // 异步发送退款请求（不阻塞UI）
-    requestRefund({
-      donationPublicId: refundableDonation.donation_public_id,
-      email,
-    })
-      .then((result) => {
-        if (result.error) {
-          // 退款失败，在对应订单卡片处显示错误，恢复原状态
-          setRefundErrors((prev) => ({
-            ...prev,
-            [orderReference]: t(`errors.${result.error}`),
-          }))
-          // 重新查询获取正确的状态
-          trackDonations({ email, donationId: refundableDonation.donation_public_id }).then(
-            (trackResult) => {
-              if (trackResult.donations) {
-                setDonations(trackResult.donations as TrackDonation[])
-              }
-            }
-          )
-        } else if (result.success) {
-          // 退款成功，只更新可退款的记录为实际状态
-          const newStatus = ('status' in result && result.status) || 'refund_processing'
-          setDonations((prev) =>
-            prev
-              ? prev.map((d) =>
-                  d.order_reference === orderReference &&
-                  (canRequestRefund(d.donation_status) || d.donation_status === 'refunding')
-                    ? { ...d, donation_status: newStatus as DonationStatus }
-                    : d
-                )
-              : null
-          )
-        }
+    // 退款不会在这里发生：服务端只向捐赠登记的邮箱发确认链接，点击链接后才办理
+    try {
+      const result = await requestRefund({
+        donationPublicId: refundableDonation.donation_public_id,
+        email: queriedEmail,
+        locale,
       })
-      .catch((err) => {
-        clientLogger.error('API', 'Refund request failed', {
-          error: err instanceof Error ? err.message : String(err),
-        })
-        setRefundErrors((prev) => ({
-          ...prev,
-          [orderReference]: t('errors.serverError'),
-        }))
-        // 重新查询获取正确的状态
-        trackDonations({ email, donationId: refundableDonation.donation_public_id }).then(
-          (trackResult) => {
-            if (trackResult.donations) {
-              setDonations(trackResult.donations as TrackDonation[])
-            }
-          }
-        )
+      if ('error' in result) {
+        setRefundErrors((prev) => ({ ...prev, [orderReference]: t(`errors.${result.error}`) }))
+      } else {
+        setRefundNotices((prev) => ({ ...prev, [orderReference]: t('refundEmailSent') }))
+      }
+    } catch (err) {
+      clientLogger.error('API', 'Refund request failed', {
+        error: err instanceof Error ? err.message : String(err),
       })
+      setRefundErrors((prev) => ({ ...prev, [orderReference]: t('errors.serverError') }))
+    } finally {
+      setRefundRequesting((prev) => {
+        const next = { ...prev }
+        delete next[orderReference]
+        return next
+      })
+    }
   }
 
   // 评论入口：用已支付成功的那笔捐赠预填评论表单（未支付的编号无法通过评论校验）
@@ -239,7 +194,7 @@ export default function TrackDonationForm({ locale }: Props) {
   function handleWriteComment() {
     if (!commentableDonation) return
     const prefill: DonorCommentPrefill = {
-      email: email.trim(),
+      email: queriedEmail,
       donationId: commentableDonation.donation_public_id,
     }
     try {
@@ -299,6 +254,8 @@ export default function TrackDonationForm({ locale }: Props) {
                 onRequestRefund={setConfirmRefundId}
                 onViewResult={setViewResultDonationId}
                 refundError={refundErrors[orderReference]}
+                refundNotice={refundNotices[orderReference]}
+                refundRequesting={!!refundRequesting[orderReference]}
               />
             ))}
           </div>

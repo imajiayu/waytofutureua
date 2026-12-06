@@ -84,13 +84,13 @@ export async function updateDonationStatus(
   if (fetchError) throw fetchError
 
   // 验证状态转换
-  // 管理员只能修改正常业务流程的状态，不能修改退款相关状态
-  // 退款状态由 WayForPay API 自动处理
+  // 管理员可推进正常业务流程，以及人工退款后把 refunding 结案为 refunded；
+  // 其余退款状态由网关回调或 confirmRefund 写入
   const currentStatus = (current.donation_status || '') as DonationStatus
 
   if (!isValidAdminTransition(currentStatus, newStatus as DonationStatus)) {
     throw new Error(
-      `Invalid status transition: ${currentStatus} → ${newStatus}. Admin can only modify: paid→confirmed, confirmed→delivering, delivering→completed. Refund statuses are handled automatically.`
+      `Invalid status transition: ${currentStatus} → ${newStatus}. Admin can only modify: paid→confirmed, confirmed→delivering, delivering→completed, refunding→refunded.`
     )
   }
 
@@ -172,6 +172,38 @@ export async function updateDonationStatus(
     }
   }
 
+  // refunding → refunded：管理员线下退完款后结案，通知捐赠者（金额按记录的 USD）
+  if (currentStatus === 'refunding' && newStatus === 'refunded') {
+    try {
+      const { data: project } = await supabase
+        .from('projects')
+        .select('project_name_i18n')
+        .eq('id', current.project_id)
+        .single()
+
+      if (project && current.donor_email) {
+        const { sendRefundSuccessEmail } = await import('@/lib/email')
+        await sendRefundSuccessEmail({
+          to: current.donor_email,
+          donorName: current.donor_name,
+          projectNameI18n: project.project_name_i18n as { en: string; zh: string; ua: string },
+          donationIds: [current.donation_public_id],
+          refundAmount: current.amount,
+          currency: 'USD',
+          locale: (current.locale || 'en') as AppLocale,
+        })
+        logger.info('ADMIN', 'Manual refund email sent', {
+          donationId: current.donation_public_id,
+        })
+      }
+    } catch (emailError) {
+      logger.error('ADMIN', 'Failed to send manual refund email', {
+        donationId: current.donation_public_id,
+        error: emailError instanceof Error ? emailError.message : String(emailError),
+      })
+    }
+  }
+
   revalidatePath('/admin/donations')
   return data as Donation
 }
@@ -206,7 +238,10 @@ export async function batchUpdateDonationStatus(donationIds: number[], newStatus
 
   const currentStatus = (donations[0].donation_status || '') as DonationStatus
 
-  // delivering → completed 不支持批量更新（需要上传文件）
+  // delivering → completed 不支持批量更新（需要上传文件）；refunding 结案要逐单发退款邮件
+  if (currentStatus === 'refunding') {
+    throw new Error('Refunding donations must be closed individually so each donor is emailed.')
+  }
   if (needsFileUpload(currentStatus, newStatus as DonationStatus)) {
     throw new Error(
       'Batch update from delivering to completed is not supported. Please update donations individually to upload result files.'
@@ -216,7 +251,7 @@ export async function batchUpdateDonationStatus(donationIds: number[], newStatus
   // 验证状态转换
   if (!isValidAdminTransition(currentStatus, newStatus as DonationStatus)) {
     throw new Error(
-      `Invalid status transition: ${currentStatus} → ${newStatus}. Admin can only modify: paid→confirmed, confirmed→delivering, delivering→completed. Refund statuses are handled automatically.`
+      `Invalid status transition: ${currentStatus} → ${newStatus}. Admin can only modify: paid→confirmed, confirmed→delivering, delivering→completed, refunding→refunded.`
     )
   }
 

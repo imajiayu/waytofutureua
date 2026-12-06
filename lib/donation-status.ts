@@ -74,7 +74,8 @@ export const ADMIN_STATUS_TRANSITIONS: Record<DonationStatus, DonationStatus[]> 
   expired: [],
   declined: [],
   failed: [],
-  refunding: [],
+  // 退款请求落到人工处理（加密货币、网关报错）时，管理员线下退完款后在后台结案
+  refunding: ['refunded'],
   refund_processing: [],
   refunded: [],
 }
@@ -85,6 +86,19 @@ export const PAYMENT_WEBHOOK_SOURCE_STATUSES: readonly DonationStatus[] = [
   'processing',
   'fraud_check',
   'widget_load_failed',
+] as const
+
+/**
+ * 支付成功 Webhook 可更新的源状态：在上面基础上再加失败终态。
+ *
+ * 网关确认收款就说明钱已经到了，此前记下的失败只是中间结果——WayForPay 换卡重试
+ * （先 Declined 后 Approved）、NOWPayments 补足差额（partially_paid → finished）、
+ * 每日 cron 把超过 12 小时的 pending 标成 failed 之后才到账，都会走到这里。
+ * 与数据库触发器 prevent_donation_immutable_fields 的 service_role 白名单一致。
+ */
+export const PAYMENT_SUCCESS_WEBHOOK_SOURCE_STATUSES: readonly DonationStatus[] = [
+  ...PAYMENT_WEBHOOK_SOURCE_STATUSES,
+  ...FAILED_STATUSES,
 ] as const
 
 /** 退款 Webhook 可更新的源状态 */
@@ -212,9 +226,13 @@ export function canManageFiles(status: DonationStatus): boolean {
   return status === 'completed'
 }
 
-/** 是否支持批量编辑（delivering 不支持，需要上传文件） */
+/**
+ * 是否支持批量编辑：delivering 需要上传文件；refunding 结案要逐单发退款邮件，都不支持。
+ */
 export function canBatchEdit(status: DonationStatus): boolean {
-  return status !== 'delivering' && ADMIN_STATUS_TRANSITIONS[status]?.length > 0
+  return (
+    status !== 'delivering' && status !== 'refunding' && ADMIN_STATUS_TRANSITIONS[status]?.length > 0
+  )
 }
 
 /** 获取管理员允许的下一个状态 */
@@ -265,7 +283,27 @@ export function isRefundWebhook(wayforpayStatus: string): boolean {
   return ['Refunded', 'RefundInProcessing', 'Voided'].includes(wayforpayStatus)
 }
 
-/** 获取 Webhook 可更新的源状态 */
-export function getWebhookSourceStatuses(isRefund: boolean): readonly DonationStatus[] {
-  return isRefund ? REFUND_WEBHOOK_SOURCE_STATUSES : PAYMENT_WEBHOOK_SOURCE_STATUSES
+/**
+ * 获取 Webhook 可更新的源状态。
+ * @param isRefund 退款类回调
+ * @param newStatus 本次要写入的状态；写 paid 时允许从失败终态恢复
+ */
+export function getWebhookSourceStatuses(
+  isRefund: boolean,
+  newStatus?: DonationStatus | null
+): readonly DonationStatus[] {
+  if (isRefund) return REFUND_WEBHOOK_SOURCE_STATUSES
+  return newStatus === 'paid'
+    ? PAYMENT_SUCCESS_WEBHOOK_SOURCE_STATUSES
+    : PAYMENT_WEBHOOK_SOURCE_STATUSES
+}
+
+/** 订单金额合计（按分取整），用于与网关回调的实付金额核对 */
+export function sumOrderAmount(rows: ReadonlyArray<{ amount: number | string }>): number {
+  return Math.round(rows.reduce((sum, r) => sum + Number(r.amount), 0) * 100) / 100
+}
+
+/** 回调金额与订单合计是否一致（容差 1 分） */
+export function amountsMatch(expected: number, received: number): boolean {
+  return Number.isFinite(received) && Math.abs(expected - received) <= 0.01
 }

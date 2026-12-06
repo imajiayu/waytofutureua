@@ -1,10 +1,12 @@
 import { after, NextResponse } from 'next/server'
 
 import {
+  amountsMatch,
   type DonationStatus,
   getWebhookSourceStatuses,
   isRefundWebhook,
   REFUND_DECLINED_CHECK_STATUSES,
+  sumOrderAmount,
 } from '@/lib/donation-status'
 import { sendPaymentSuccessEmail, sendRefundSuccessEmail } from '@/lib/email'
 import {
@@ -12,7 +14,11 @@ import {
   buildRefundSuccessPayload,
 } from '@/lib/email/build-webhook-payload'
 import { logger } from '@/lib/logger'
-import { verifyWayForPaySignature, WAYFORPAY_STATUS } from '@/lib/payment/wayforpay/server'
+import {
+  verifyWayForPaySignature,
+  WAYFORPAY_MERCHANT_ACCOUNT,
+  WAYFORPAY_STATUS,
+} from '@/lib/payment/wayforpay/server'
 import { respondWithAccept } from '@/lib/payment/wayforpay/webhook-response'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -21,6 +27,10 @@ import { createServiceClient } from '@/lib/supabase/server'
  *
  * Receives payment status notifications from WayForPay and updates donation records.
  * Implements enhanced status handling from docs/PAYMENT_WORKFLOW.md
+ *
+ * Retry semantics: WayForPay keeps re-sending until it gets a signed "accept".
+ * Database failures therefore return 500 (WayForPay retries) instead of accepting
+ * and silently leaving a paid order in pending.
  *
  * @see https://wiki.wayforpay.com/en/view/852102
  * @see docs/PAYMENT_WORKFLOW.md
@@ -42,12 +52,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
     }
 
+    if (body.merchantAccount !== WAYFORPAY_MERCHANT_ACCOUNT) {
+      logger.error('WEBHOOK:WAYFORPAY', 'Merchant account mismatch', { orderReference })
+      return NextResponse.json({ error: 'Invalid merchant' }, { status: 400 })
+    }
+
     const supabase = createServiceClient()
 
     // Query all donations with this order_reference
     const { data: donations, error: fetchError } = await supabase
       .from('donations')
-      .select('donation_status')
+      .select('donation_status, amount')
       .eq('order_reference', orderReference)
 
     if (fetchError) {
@@ -91,7 +106,7 @@ export async function POST(req: Request) {
         logger.info('WEBHOOK:WAYFORPAY', 'Pre-authorization successful', { orderReference })
         break
 
-      case WAYFORPAY_STATUS.DECLINED:
+      case WAYFORPAY_STATUS.DECLINED: {
         // CRITICAL: Distinguish between payment declined and refund declined
         const currentStatuses = donations.map((d) => d.donation_status as DonationStatus)
         const isRefundDeclined = currentStatuses.some((s) =>
@@ -103,11 +118,11 @@ export async function POST(req: Request) {
             orderReference,
           })
           return respondWithAccept(orderReference)
-        } else {
-          newStatus = 'declined'
-          logger.info('WEBHOOK:WAYFORPAY', 'Payment declined by bank', { orderReference })
         }
+        newStatus = 'declined'
+        logger.info('WEBHOOK:WAYFORPAY', 'Payment declined by bank', { orderReference })
         break
+      }
 
       case WAYFORPAY_STATUS.EXPIRED:
         newStatus = 'expired'
@@ -136,9 +151,35 @@ export async function POST(req: Request) {
         })
     }
 
-    // Determine which statuses can be updated based on webhook type
+    // Paid callbacks must carry the amount we asked for. The purchase request is
+    // signed server-side, so a mismatch means the order rows no longer describe
+    // what was charged — never count it. Only USD is compared: we always request
+    // USD, and a converted callback currency would make the numbers incomparable.
+    if (newStatus === 'paid') {
+      const expected = sumOrderAmount(donations)
+      const received = parseFloat(String(body.amount ?? ''))
+      if (body.currency === 'USD' && !amountsMatch(expected, received)) {
+        logger.error('WEBHOOK:WAYFORPAY', 'Amount mismatch - not marking paid', {
+          orderReference,
+          expected,
+          received,
+        })
+        return respondWithAccept(orderReference)
+      }
+      if (body.currency !== 'USD') {
+        logger.warn('WEBHOOK:WAYFORPAY', 'Non-USD paid callback, amount not compared', {
+          orderReference,
+          currency: body.currency,
+          amount: body.amount,
+        })
+      }
+    }
+
+    // Determine which statuses can be updated based on webhook type.
+    // A paid callback may also recover rows already marked failed (card retry after
+    // a decline, or the daily cron expiring the pending row before payment landed).
     const isRefund = isRefundWebhook(transactionStatus)
-    const transitionableStatuses = getWebhookSourceStatuses(isRefund)
+    const transitionableStatuses = getWebhookSourceStatuses(isRefund, newStatus)
 
     // Check if any donations are in a transitionable state
     const updatableDonations = donations.filter((d) =>
@@ -146,7 +187,7 @@ export async function POST(req: Request) {
     )
 
     if (updatableDonations.length === 0) {
-      logger.debug('WEBHOOK:WAYFORPAY', 'No donations in transitionable state', {
+      logger.info('WEBHOOK:WAYFORPAY', 'No donations in transitionable state', {
         orderReference,
         currentStatuses: donations.map((d) => d.donation_status),
       })
@@ -163,12 +204,13 @@ export async function POST(req: Request) {
         .select('project_id, donation_public_id, donor_email, donor_name, locale, amount')
 
       if (updateError) {
-        logger.error('WEBHOOK:WAYFORPAY', 'Update failed - manual intervention required', {
+        // Not accepting makes WayForPay retry, instead of the order staying pending forever
+        logger.error('WEBHOOK:WAYFORPAY', 'Update failed - asking WayForPay to retry', {
           orderReference,
           error: updateError.message,
           details: updateError.details,
         })
-        return respondWithAccept(orderReference)
+        return NextResponse.json({ error: 'Update failed' }, { status: 500 })
       }
 
       logger.info('WEBHOOK:WAYFORPAY', 'Donations updated', {

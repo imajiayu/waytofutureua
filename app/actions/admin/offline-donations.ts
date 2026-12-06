@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { logger } from '@/lib/logger'
 import { OFFLINE_PAYMENT_METHOD } from '@/lib/payment-method'
 import { getAdminClient } from '@/lib/supabase/action-clients'
+import { generateUniquePublicIds } from '@/lib/supabase/donation-public-ids'
 import { getProjectStats, PROJECTS_CACHE_TAG } from '@/lib/supabase/queries'
 import { type OfflineDonationInput, offlineDonationSchema } from '@/lib/validations'
 import type { ProjectStats } from '@/types'
@@ -31,9 +32,6 @@ import type { AdminDonationListItem } from '@/types/dtos'
  * increments projects.current_units per inserted row, and
  * `log_donation_status_change` writes the initial history entry.
  */
-
-/** Retries per row when the generated public id collides within the batch. */
-const MAX_ID_ATTEMPTS = 5
 
 /** Round to cents — unit_price * quantity is float math and can drift. */
 function roundCents(value: number): number {
@@ -131,58 +129,25 @@ export async function createOfflineDonation(
   const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase()
   const orderReference = `OFFLINE-${project.id}-${Date.now()}-${randomSuffix}`
 
-  // `generate_donation_public_id` only de-duplicates against rows already
-  // committed to `donations` — the IDs generated earlier in this loop are still
-  // in memory and invisible to it. With a 6-hex-char suffix (16^6 values) a
-  // batch of 100 collides ~0.03% of the time, and the whole multi-row INSERT
-  // would abort on the UNIQUE constraint. Track them locally and retry.
-  const seenIds = new Set<string>()
-  const rows = []
-  for (let i = 0; i < rowCount; i++) {
-    let donationPublicId: string | null = null
-
-    for (let attempt = 0; attempt < MAX_ID_ATTEMPTS && !donationPublicId; attempt++) {
-      const { data, error: idError } = await supabase.rpc('generate_donation_public_id', {
-        project_id_input: validated.project_id,
-      })
-
-      if (idError || !data) {
-        logger.error('ADMIN', 'Failed to generate offline donation ID', { error: idError?.message })
-        throw new Error('Failed to generate donation ID')
-      }
-
-      if (!seenIds.has(data)) {
-        donationPublicId = data
-      }
-    }
-
-    if (!donationPublicId) {
-      logger.error('ADMIN', 'Exhausted donation ID attempts', {
-        projectId: validated.project_id,
-        generated: seenIds.size,
-      })
-      throw new Error('Failed to generate a unique donation ID')
-    }
-
-    seenIds.add(donationPublicId)
-
-    rows.push({
-      donation_public_id: donationPublicId,
-      order_reference: orderReference,
-      project_id: validated.project_id,
-      donor_name: validated.donor_name,
-      donor_email: validated.donor_email,
-      donor_message: validated.donor_message || null,
-      contact_telegram: validated.contact_telegram || null,
-      contact_whatsapp: validated.contact_whatsapp || null,
-      amount: rowAmount,
-      currency: 'USD',
-      payment_method: OFFLINE_PAYMENT_METHOD,
-      donation_status: 'paid',
-      donated_at: new Date(validated.donated_at).toISOString(),
-      locale: validated.locale,
-    })
-  }
+  // Admin session can read every donation, so the RPC's own collision check works;
+  // the helper additionally de-duplicates ids generated within this batch.
+  const publicIds = await generateUniquePublicIds(supabase, validated.project_id, rowCount)
+  const rows = publicIds.map((donationPublicId) => ({
+    donation_public_id: donationPublicId,
+    order_reference: orderReference,
+    project_id: validated.project_id,
+    donor_name: validated.donor_name,
+    donor_email: validated.donor_email,
+    donor_message: validated.donor_message || null,
+    contact_telegram: validated.contact_telegram || null,
+    contact_whatsapp: validated.contact_whatsapp || null,
+    amount: rowAmount,
+    currency: 'USD',
+    payment_method: OFFLINE_PAYMENT_METHOD,
+    donation_status: 'paid',
+    donated_at: new Date(validated.donated_at).toISOString(),
+    locale: validated.locale,
+  }))
 
   const { data, error } = await supabase
     .from('donations')

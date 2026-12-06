@@ -157,6 +157,27 @@ export default function DonationStatusProgress({
               {currentStatus === 'failed' && 'Payment failed'}
             </span>
           </div>
+
+          {/* refunding → refunded lies outside the normal flow above, so it gets its own control */}
+          {onStatusSelect && allowedNextStatuses.includes('refunded') && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-orange-200 pt-3">
+              <p className="text-xs text-gray-600">
+                The refund was not completed automatically. Once you have refunded the donor
+                yourself, mark it as refunded. The donor will be emailed.
+              </p>
+              <button
+                type="button"
+                onClick={() => onStatusSelect('refunded')}
+                className={`whitespace-nowrap rounded-md border-2 px-3 py-1.5 text-sm font-medium transition-colors ${
+                  selectedStatus === 'refunded'
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-blue-500 bg-white text-blue-600 hover:bg-blue-50'
+                }`}
+              >
+                Mark as Refunded
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,13 +1,20 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useState } from 'react'
+import { toDataURL } from 'qrcode'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
+import GlobalLoadingSpinner from '@/components/layout/GlobalLoadingSpinner'
+import { usePathname, useRouter } from '@/i18n/navigation'
+import { type DonationStatus, PROCESSING_STATUSES, SUCCESS_STATUSES } from '@/lib/donation-status'
 import { clientLogger } from '@/lib/logger-client'
 import { formatCountdown } from '@/lib/payment/format-countdown'
-import type { CreatePaymentResponse } from '@/lib/payment/nowpayments/types'
+import type { CreatePaymentResponse, NowPaymentsStatus } from '@/lib/payment/nowpayments/types'
 
 import CryptoStatusIndicator from './CryptoStatusIndicator'
+
+/** How often the donation row is re-read while the donor sends funds. */
+const STATUS_POLL_INTERVAL_MS = 15_000
 
 interface Props {
   paymentData: CreatePaymentResponse
@@ -71,42 +78,118 @@ export default function NowPaymentsWidget({
   onStatusChange,
 }: Props) {
   const t = useTranslations('nowpaymentsWidget')
+  const router = useRouter()
+  const pathname = usePathname()
+  const [isNavigating, setIsNavigating] = useState(false)
 
-  const [currentStatus, setCurrentStatus] = useState(paymentData.payment_status)
-  const [countdown, setCountdown] = useState<number | null>(null)
-  const [isExpired, setIsExpired] = useState(false)
-
-  // Calculate initial countdown from expiration date
   useEffect(() => {
-    if (paymentData.expiration_estimate_date) {
-      const expirationTime = new Date(paymentData.expiration_estimate_date).getTime()
-      const now = Date.now()
-      const remaining = Math.max(0, Math.floor((expirationTime - now) / 1000))
-      setCountdown(remaining)
-    } else if (paymentData.valid_until) {
-      const expirationTime = new Date(paymentData.valid_until).getTime()
-      const now = Date.now()
-      const remaining = Math.max(0, Math.floor((expirationTime - now) / 1000))
-      setCountdown(remaining)
-    }
+    setIsNavigating(false)
+  }, [pathname])
+
+  const [currentStatus, setCurrentStatus] = useState<NowPaymentsStatus>(paymentData.payment_status)
+  const [countdown, setCountdown] = useState<number | null>(null)
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
+
+  // NOWPayments echoes our order_id, which is the donation's order_reference.
+  const orderReference = paymentData.order_id
+
+  const goToStatusPage = () => {
+    setIsNavigating(true)
+    router.push(`/donate/success?order=${encodeURIComponent(orderReference)}`)
+  }
+  // The polling effect below must not restart on every render (the countdown
+  // re-renders once a second), so it reaches the latest navigation callback via a ref.
+  const goToStatusPageRef = useRef(goToStatusPage)
+  goToStatusPageRef.current = goToStatusPage
+
+  const expiresAt = useMemo(() => {
+    const raw = paymentData.expiration_estimate_date || paymentData.valid_until
+    if (!raw) return null
+    const time = new Date(raw).getTime()
+    return Number.isNaN(time) ? null : time
   }, [paymentData.expiration_estimate_date, paymentData.valid_until])
 
-  // Countdown timer
+  // Countdown, derived from the expiry timestamp on every tick
   useEffect(() => {
-    if (countdown === null || countdown <= 0) return
+    if (expiresAt === null) {
+      setCountdown(null)
+      return
+    }
 
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev === null || prev <= 1) {
-          setIsExpired(true)
-          return 0
+    let timer: ReturnType<typeof setInterval> | null = null
+    const tick = () => {
+      const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
+      setCountdown(remaining)
+      if (remaining === 0 && timer) clearInterval(timer)
+    }
+    tick()
+    timer = setInterval(tick, 1000)
+    return () => {
+      if (timer) clearInterval(timer)
+    }
+  }, [expiresAt])
+
+  // The countdown only ends the price quote: funds that are already on their way
+  // (or arrive late) are still credited by the webhook, so keep watching after it.
+  const isExpired = countdown === 0
+
+  // Poll the donation row until the webhook marks it paid, then show the result page.
+  useEffect(() => {
+    if (!orderReference) return
+
+    let stopped = false
+    let inFlight: AbortController | null = null
+    let timer: ReturnType<typeof setInterval> | null = null
+
+    const poll = async () => {
+      if (stopped || inFlight) return
+      const controller = new AbortController()
+      inFlight = controller
+      try {
+        const response = await fetch(`/api/donations/order/${encodeURIComponent(orderReference)}`, {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!response.ok) return
+        const data: { donations?: { donation_status: DonationStatus }[] } = await response.json()
+        const statuses = (data.donations ?? []).map((d) => d.donation_status)
+        if (stopped || statuses.length === 0) return
+
+        if (statuses.some((status) => SUCCESS_STATUSES.includes(status))) {
+          stopped = true
+          if (timer) clearInterval(timer)
+          setCurrentStatus('finished')
+          goToStatusPageRef.current()
+          return
         }
-        return prev - 1
-      })
-    }, 1000)
+        if (statuses.some((status) => PROCESSING_STATUSES.includes(status))) {
+          setCurrentStatus('confirming')
+        }
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return
+        clientLogger.warn('WIDGET:NOWPAYMENTS', 'Failed to poll donation status', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      } finally {
+        if (inFlight === controller) inFlight = null
+      }
+    }
 
-    return () => clearInterval(timer)
-  }, [countdown])
+    timer = setInterval(poll, STATUS_POLL_INTERVAL_MS)
+    // Background tabs throttle timers; check right away when the donor comes back
+    // from their wallet app.
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') poll()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      stopped = true
+      if (timer) clearInterval(timer)
+      inFlight?.abort()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [orderReference])
 
   // Notify parent of status changes
   useEffect(() => {
@@ -115,17 +198,48 @@ export default function NowPaymentsWidget({
     }
   }, [currentStatus, onStatusChange])
 
-  // Generate QR code URL (using a public QR service)
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(paymentData.pay_address)}`
+  // QR code is generated in the browser: a third-party QR service would see every
+  // deposit address and could hand back a code for a different one.
+  useEffect(() => {
+    let cancelled = false
+    setQrDataUrl(null)
+    toDataURL(paymentData.pay_address, { width: 320, margin: 1 })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url)
+      })
+      .catch((err) => {
+        clientLogger.error('WIDGET:NOWPAYMENTS', 'Failed to generate QR code', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [paymentData.pay_address])
 
-  // Show expired state
+  const backButton = onBack && (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition-all hover:border-gray-400 hover:bg-gray-50"
+    >
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+      </svg>
+      {t('backToEdit')}
+    </button>
+  )
+
+  // Price quote expired: don't send the donor off to pay again — funds already sent
+  // are still credited. Keep polling and point to the status page.
   if (isExpired) {
     return (
       <div className="space-y-6 p-6">
+        <GlobalLoadingSpinner isLoading={isNavigating} />
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-warm-100">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
             <svg
-              className="h-8 w-8 text-warm-600"
+              className="h-8 w-8 text-amber-600"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -134,7 +248,7 @@ export default function NowPaymentsWidget({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth={2}
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
           </div>
@@ -142,29 +256,24 @@ export default function NowPaymentsWidget({
           <p className="text-sm text-gray-600">{t('expiredMessage')}</p>
         </div>
 
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition-all hover:border-gray-400 hover:bg-gray-50"
-          >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            {t('backToEdit')}
-          </button>
-        )}
+        <CryptoStatusIndicator status={currentStatus} />
+
+        <button
+          type="button"
+          onClick={goToStatusPage}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white shadow-md transition-all hover:bg-emerald-700"
+        >
+          <span className="badge-text">{t('viewStatus')}</span>
+        </button>
+
+        {backButton}
       </div>
     )
   }
 
   return (
     <div className="space-y-5 p-6">
+      <GlobalLoadingSpinner isLoading={isNavigating} />
       {/* Header */}
       <div className="text-center">
         <h2 className="mb-1 font-display text-xl font-bold text-gray-900">{t('title')}</h2>
@@ -194,13 +303,21 @@ export default function NowPaymentsWidget({
       </div>
 
       {/* QR Code */}
-      <div className="space-y-2 text-center">
-        <p className="text-sm font-medium text-gray-700">{t('scanQrCode')}</p>
-        <div className="inline-block rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element -- QR 码来自第三方支付服务，无 next/image 优化收益 */}
-          <img src={qrCodeUrl} alt={t('qrCodeAlt')} width={160} height={160} className="mx-auto" />
+      {qrDataUrl && (
+        <div className="space-y-2 text-center">
+          <p className="text-sm font-medium text-gray-700">{t('scanQrCode')}</p>
+          <div className="inline-block rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 本地生成的 data URL，无 next/image 优化收益 */}
+            <img
+              src={qrDataUrl}
+              alt={t('qrCodeAlt')}
+              width={160}
+              height={160}
+              className="mx-auto"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Status Indicator */}
       <CryptoStatusIndicator status={currentStatus} />
@@ -245,23 +362,7 @@ export default function NowPaymentsWidget({
       </div>
 
       {/* Back Button */}
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition-all hover:border-gray-400 hover:bg-gray-50"
-        >
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-          {t('backToEdit')}
-        </button>
-      )}
+      {backButton}
 
       {/* Security Notice */}
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">

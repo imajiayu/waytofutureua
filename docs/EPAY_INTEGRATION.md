@@ -118,8 +118,22 @@ QmmPay 停运的现场特征（供日后识别同类故障）：
 - **GET** 请求，参数在 query string
 - 必须返回**纯文本** `success`（非 JSON），否则平台会重试
 - 只有 `trade_status === 'TRADE_SUCCESS'` 触发状态更新；平台不发失败/超时通知
-- **所有分支都返回 `success`**（包括验签失败），避免无限重试；数据库仅在验签通过且状态为成功时才更新
+- **验签不等于是我们的订单**：平台密钥对由该易支付实例的所有商户共用，任何商户都能让平台给我们的
+  notify_url 发一条签名合法的回调（自建一个同 `out_trade_no` 的单、付几分钱即可）。所以回调还要：
+  1. `pid` 等于我方 `EPAY_PID`；
+  2. 由 `settleEPayOrder()`（`lib/payment/epay/settle.ts`）用**我方商户密钥**调查单接口，平台确认
+     `status = 1` 且金额与回调 `money` 一致后才写 `paid`。查单只会返回我方商户的订单，结果可信。
+- 「确定不是我们的」回调（验签失败、他人 pid、平台未支付）返回 `success` 让平台停止重试；数据库或查单失败返回 `fail`（HTTP 500）让平台重发
 - 邮件发送走 `after()` 非阻塞，避免网关等待超时重试（见 commit 848a5e3）
+
+### 每日对账（`app/api/cron/reconcile-epay/route.ts`）
+
+平台只在成功时回调，回调一旦丢失（部署中断、平台故障），订单会一直 pending，随后被每日 pg_cron 标成 `failed`。
+Vercel Cron 每天 03:00 UTC 调用对账接口，对近 3 天内当前实例下 `pending / widget_load_failed / failed / expired`
+的订单逐一查单（每次最多 100 单），平台确认已支付的走同一条 `settleEPayOrder()` 补记为 `paid` 并发邮件。
+
+- 需要在 Vercel 配置 `CRON_SECRET`（Vercel 会自动带上 `Authorization: Bearer $CRON_SECRET`）；未配置时接口拒绝执行
+- 补记成功会打一条 warn 日志列出订单号——说明这些订单的回调没有到达，值得排查
 
 ### 退款
 
@@ -241,6 +255,8 @@ npm run test:epay
 
 - [ ] 伪造签名的回调 → 不更新数据库，仍返回 `success`
 - [ ] 篡改金额的回调 → 验签失败
+- [ ] 他人 `pid` 的回调 → 不更新数据库，返回 `success`
+- [ ] 平台查单显示未支付的回调 → 不更新数据库，返回 `success`
 - [ ] 重复回调 → 幂等，不重复发邮件（靠 `PAYMENT_WEBHOOK_SOURCE_STATUSES` 过滤）
 
 ### 边界
@@ -257,9 +273,11 @@ lib/payment/epay/
 ├── providers.ts   # 实例注册表：有哪些实例、当前用哪个、哪些已停运
 ├── crypto.ts      # RSA 签名 / 验签（协议通用，换服务商不动）
 ├── types.ts       # API 类型定义
-└── server.ts      # create / query / refund 客户端
+├── server.ts      # create / query / refund 客户端（create 校验 pay_info 必须是 https 地址）
+└── settle.ts      # 查单确认后写 paid（回调与对账共用）
 
-app/api/webhooks/epay/route.ts     # GET 回调处理
+app/api/webhooks/epay/route.ts     # GET 回调处理（验签 + pid）
+app/api/cron/reconcile-epay/route.ts # 每日对账
 app/actions/donation.ts            # createEPayDonation()
 app/actions/track-donation.ts      # 退款路由 + 停运实例拦截
 lib/payment-method.ts              # payment_method 取值单一数据源

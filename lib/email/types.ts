@@ -85,6 +85,16 @@ export interface RefundSuccessEmailParams extends BaseEmailParams {
   refundReason?: string
 }
 
+// Refund confirmation email parameters (link that actually starts the refund)
+export interface RefundConfirmationEmailParams extends BaseEmailParams {
+  donorName: string
+  donationIds: string[]
+  refundAmount: number
+  currency: string
+  confirmUrl: string
+  expiresInHours: number
+}
+
 // Email content structure
 export interface EmailContent {
   subject: string

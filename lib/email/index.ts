@@ -15,5 +15,6 @@ export {
   sendMarketOrderShippedEmail,
 } from './senders/market'
 export { sendPaymentSuccessEmail } from './senders/payment-success'
+export { sendRefundConfirmationEmail } from './senders/refund-confirmation'
 export { sendRefundSuccessEmail } from './senders/refund-success'
 export type { DonationItem } from './types'

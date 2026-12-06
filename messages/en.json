@@ -530,8 +530,9 @@
     "confirmations": "Confirmations",
     "estimatedTime": "Estimated time: 5-30 minutes",
     "expiresIn": "Payment expires in",
-    "expired": "Payment Expired",
-    "expiredMessage": "This payment request has expired. Please go back and create a new one.",
+    "expired": "Payment Time Limit Reached",
+    "expiredMessage": "If you have already sent the funds, there is no need to pay again. The donation will be credited once the transaction is confirmed on the blockchain, and this page will update automatically. You can also check the progress on the donation status page.",
+    "viewStatus": "View Donation Status",
     "processing": {
       "title": "Processing Payment",
       "blockchain": "Confirming on blockchain...",
@@ -628,6 +629,23 @@
         "emailSentDescription": "We have sent a confirmation email to {email}. Please check your inbox.",
         "nextSteps": "What's Next?",
         "trackInfo": "You can track your donation progress anytime using the donation IDs above. We'll keep you updated via email as we fulfill your donation."
+      },
+      "refunding": {
+        "pageTitle": "Refund in Progress",
+        "pageSubtitle": "Your refund request is being processed",
+        "title": "Refund in Progress",
+        "description": "A refund has been requested for this donation and the payment provider is processing it. How long the money takes to come back depends on the payment method."
+      },
+      "refunded": {
+        "pageTitle": "Donation Refunded",
+        "pageSubtitle": "This donation has been refunded",
+        "title": "Donation Refunded",
+        "description": "This donation has been refunded to the original payment method. When the money arrives depends on your bank or payment provider."
+      },
+      "refund": {
+        "amount": "Donation amount:",
+        "trackTitle": "Track Your Donation",
+        "trackInfo": "You can check the details at any time on the track donation page, using the donation IDs above."
       }
     }
   },
@@ -666,11 +684,11 @@
     },
     "refundDialog": {
       "title": "Request Refund",
-      "description": "Are you sure you want to request a refund for this order? The refund will be processed automatically.",
+      "description": "To protect your donation, refunds need email confirmation: we will send a link to the email address on this donation, and the refund starts only after you open it.",
       "refundableRecords": "Refundable Records",
       "totalRefundAmount": "Total Refund Amount",
       "nonRefundableNotice": "{count, plural, one {# record is completed and cannot be refunded.} other {# records are completed and cannot be refunded.}}",
-      "confirm": "Confirm Refund",
+      "confirm": "Send confirmation email",
       "cancel": "Cancel"
     },
     "errors": {
@@ -689,10 +707,34 @@
       "offlineNotRefundable": "This donation was received offline and cannot be refunded online. Please contact support for assistance.",
       "providerDiscontinued": "The payment provider used for this donation has ceased operations, so it cannot be refunded online. Please contact support and we will handle it for you.",
       "refundDeclined": "Refund was declined by the payment provider. Please contact support for assistance.",
-      "refundApiError": "Failed to process refund with payment provider. Please try again later or contact support."
+      "refundApiError": "Failed to process refund with payment provider. Please try again later or contact support.",
+      "rateLimited": "Too many attempts. Please try again later.",
+      "invalidRefundLink": "This refund link is not valid. Please request the refund again on the donation tracking page.",
+      "expiredRefundLink": "This refund link has expired. Please request the refund again on the donation tracking page."
     },
     "noDonationsFound": "No Donations Found",
-    "commentPrompt": "Donors with a completed payment can post a comment on the donor comments page."
+    "commentPrompt": "Donors with a completed payment can post a comment on the donor comments page.",
+    "refundEmailSent": "We sent a confirmation link to the email address on this donation. The refund starts only after you open that link (valid for 24 hours).",
+    "confirmRefund": {
+      "pageTitle": "Confirm refund",
+      "title": "Confirm your refund",
+      "description": "After you confirm, the donations below will be refunded to the original payment method.",
+      "projects": "Project",
+      "donationIds": "Donation ID",
+      "amount": "Amount to refund",
+      "confirm": "Confirm refund",
+      "backToTrack": "Back to donation tracking",
+      "result": {
+        "refunded": "Refund completed",
+        "refund_processing": "Refund submitted",
+        "refunding": "Refund request recorded"
+      },
+      "resultDetail": {
+        "refunded": "When the money arrives depends on your bank or payment service. We have also sent you an email.",
+        "refund_processing": "The payment provider is processing the refund. We will email you when it is done.",
+        "refunding": "We will process this refund manually and email you when it is done."
+      }
+    }
   },
   "donorComments": {
     "pageTitle": "Donor Comments",

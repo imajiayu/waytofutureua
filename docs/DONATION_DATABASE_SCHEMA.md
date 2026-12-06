@@ -25,11 +25,11 @@
 
 | 类型              | 数量 | 说明                                                              |
 | ----------------- | ---- | ----------------------------------------------------------------- |
-| 表 (Tables)       | 5    | projects, donations, email_subscriptions, donation_status_history, donor_comments |
+| 表 (Tables)       | 6    | projects, donations, email_subscriptions, donation_status_history, donor_comments, donation_deletions |
 | 视图 (Views)      | 4    | project_stats, public_project_donations, order_donations_secure, public_donor_comments |
 | 函数 (Functions)  | 12   | 5个业务函数 + 7个触发器函数                                       |
 | 触发器 (Triggers) | 8    | 详见触发器章节                                                    |
-| RLS 策略          | 10   | 3个公开 + 7个管理员                                               |
+| RLS 策略          | 8    | 1个公开 + 7个管理员（捐赠相关）                                   |
 | 存储桶            | 1    | donation-results（含 4 条 storage 策略）                          |
 | 定时任务 (Cron)   | 1    | expire-pending-donations                                          |
 | 索引              | 18   | 详见索引章节                                                      |
@@ -150,7 +150,7 @@
 | 字段        | 类型        | 约束                        | 说明                 |
 | ----------- | ----------- | --------------------------- | -------------------- |
 | id          | BIGSERIAL   | PK                          | 主键                 |
-| donation_id | BIGINT      | FK → donations.id (CASCADE) | 捐赠外键             |
+| donation_id | BIGINT      | FK → donations.id (CASCADE) | 捐赠外键（删除捐赠前由 `log_donation_deletion` 把历史快照进 `donation_deletions`） |
 | from_status | TEXT        | NULL                        | 旧状态（首次为NULL） |
 | to_status   | TEXT        | NOT NULL                    | 新状态               |
 | changed_at  | TIMESTAMPTZ | DEFAULT now(), NOT NULL     | 变更时间             |
@@ -208,6 +208,10 @@ authenticated 只有 SELECT / DELETE 和 `is_hidden`、`is_featured` 两列的 U
 - 包含 `aggregate_donations` 字段
 - 包含混淆后的邮箱
 
+> **不再对客户端开放**（迁移 `20261206150000`）：视图以 owner 身份执行且无行过滤，曾允许任何人整表读出
+> 全部原始 order_reference。现在 anon / authenticated 对它没有任何权限，只能经
+> `get_order_donations(order_reference)` 精确查询一个订单。
+
 ### 4. `public_donor_comments` - 公开评论视图
 
 `security_invoker = false`，anon / authenticated 只有 SELECT（已显式收回默认的 ALL，防止经单表视图改写评论）。
@@ -224,8 +228,9 @@ authenticated 只有 SELECT / DELETE 和 `is_hidden`、`is_featured` 两列的 U
 
 | 函数                              | 参数                         | 返回    | 说明                                               |
 | --------------------------------- | ---------------------------- | ------- | -------------------------------------------------- |
-| `generate_donation_public_id`     | project_id BIGINT            | TEXT    | 生成唯一捐赠ID `{项目ID}-{6位码}`                  |
-| `get_donations_by_email_verified` | email TEXT, donation_id TEXT | TABLE   | 验证后返回该邮箱所有捐赠（含 aggregate_donations） |
+| `generate_donation_public_id`     | project_id BIGINT            | TEXT    | 生成唯一捐赠ID `{项目ID}-{6位码}`。SECURITY INVOKER：调用方必须能读到全部捐赠（service_role / admin），查重才有效；anon 无 EXECUTE |
+| `get_donations_by_email_verified` | email TEXT, donation_id TEXT | TABLE   | 校验「编号属于该邮箱，且处于到账过的状态（paid…completed / 退款类）」后返回该邮箱所有捐赠。**仅 service_role**，由限流的 Server Action 调用 |
+| `get_order_donations`             | order_reference TEXT         | SETOF order_donations_secure | 按订单号精确查询（脱敏邮箱、无姓名），成功页 / NOWPayments 轮询用；anon 可调 |
 | `is_admin`                        | -                            | BOOLEAN | 检查当前用户邮箱是否在管理员白名单中               |
 | `upsert_email_subscription`       | email TEXT, locale TEXT      | BIGINT  | 订阅或更新邮件订阅（幂等操作）                     |
 | `unsubscribe_email`               | email TEXT                   | BOOLEAN | 取消订阅                                           |
@@ -252,7 +257,8 @@ RETURN coalesce(
 | `update_updated_at_column`              | 自动更新 updated_at 为 NOW()（被多个表复用）                           |
 | `update_project_units`                  | 根据捐赠状态变化自动更新项目 current_units                             |
 | `prevent_project_immutable_fields`      | 保护项目不可变字段 (id, created_at, aggregate_donations, is_long_term) |
-| `prevent_donation_immutable_fields`     | 保护捐赠不可变字段 + 验证管理员状态转换                                |
+| `prevent_donation_immutable_fields`     | 保护捐赠不可变字段（NULL 安全）+ 状态转换白名单：admin 与 service_role 各一套，postgres（pg_cron / 手工）不限 |
+| `log_donation_deletion`                 | 删除捐赠前把整行和状态历史快照进 `donation_deletions`（SECURITY DEFINER） |
 | `update_email_subscription_updated_at`  | 订阅表 updated_at 更新                                                 |
 | `prevent_subscription_immutable_fields` | 保护订阅表 id 字段                                                     |
 | `log_donation_status_change`            | 记录状态转换到 donation_status_history                                 |
@@ -269,24 +275,31 @@ RETURN coalesce(
 | prevent_donation_immutable_fields_trigger     | donations           | BEFORE UPDATE              | prevent_donation_immutable_fields     |
 | update_project_units_trigger                  | donations           | AFTER INSERT/UPDATE/DELETE | update_project_units                  |
 | donation_status_change_trigger                | donations           | AFTER INSERT/UPDATE        | log_donation_status_change            |
+| log_donation_deletion_trigger                 | donations           | BEFORE DELETE              | log_donation_deletion                 |
 | update_email_subscriptions_updated_at         | email_subscriptions | BEFORE UPDATE              | update_email_subscription_updated_at  |
 | prevent_subscription_immutable_fields_trigger | email_subscriptions | BEFORE UPDATE              | prevent_subscription_immutable_fields |
 
 ---
 
-## RLS 策略（9个）
+## RLS 策略（8个）
 
-### 公开策略（2个）
+### 公开策略（1个）
 
 | 策略                                                 | 表        | 操作   | 条件                                          |
 | ---------------------------------------------------- | --------- | ------ | --------------------------------------------- |
 | Allow anonymous read projects                        | projects  | SELECT | true（所有人可读）                            |
-| Allow anonymous insert pending donations             | donations | INSERT | 仅限 pending 状态，金额≤10000，验证邮箱格式等 |
 
+> **`Allow anonymous insert pending donations` 已删除**（迁移 `20261206150000`）：它只校验状态与格式，
+> donor_email / donation_public_id / order_reference / project_id / id 全由插入方指定，于是任何人都能
+> 用公开的 anon key 造「受害人邮箱 + 自造编号」的行冒充身份、往别人的订单里塞高额行虚增筹款额、
+> 或占住主键序列让下单失败。线上 pending 行现在只由服务端（service_role）在 Server Action 完成全部校验后写入；
+> anon 对 `donations` / `donation_status_history` 不再有任何表权限。
+>
 > **注意**: donations 表的 anon SELECT 策略已删除（修复 PII 泄露漏洞）。
 > 原 anon UPDATE 策略（pending → widget_load_failed）因此静默失效（带 WHERE 的 UPDATE 需要 SELECT 可见），
 > 已于 `20261206140000` 删除，改由 SECURITY DEFINER 函数 `mark_donation_widget_failed()` 完成。
-> 公开数据访问通过 `security_invoker=false` 的脱敏视图（order_donations_secure、project_stats、public_project_donations）提供。
+> 公开数据访问通过 `security_invoker=false` 的脱敏视图（project_stats、public_project_donations）和
+> `get_order_donations()` 函数提供。
 
 ### 管理员策略（7个）
 
@@ -305,7 +318,7 @@ RETURN coalesce(
 > `currency = 'USD'`，以及 order_reference / donation_public_id / donor_name / donor_email 非空、
 > locale 合法。固定 `payment_method` 意味着该策略无法被用来伪造看起来像网关支付的记录。
 >
-> 刻意**不**复制 anon 策略的 `amount <= 10000` 上限——那是支付网关风控，线下捐款不适用。
+> 刻意**不**设 `amount <= 10000` 上限——那是支付网关风控（在线下单在 Server Action 里检查），线下捐款不适用。
 > `is_admin()` 包在子查询里（initplan 化），因为该路径按单位数逐行插入，裸调用会逐行求值。
 
 ---
@@ -407,15 +420,42 @@ Supabase 客户端
 
 | 操作                              | 客户端类型    | RLS 检查 |
 | --------------------------------- | ------------- | -------- |
-| 查询项目/捐赠                     | Anonymous     | ✅       |
-| 创建待支付捐赠                    | Anonymous     | ✅       |
+| 查询项目/公开捐赠                 | Anonymous     | ✅       |
+| 创建待支付捐赠                    | Service Role（Server Action 校验后写入） | ❌       |
+| 追踪页邮箱校验 / 退款             | Service Role（限流；退款需邮件确认） | ❌       |
+| EPay 对账（每日 cron）            | Service Role  | ❌       |
 | 更新 pending → widget_load_failed | Anonymous（经 `mark_donation_widget_failed()` 函数） | 函数内限定 |
 | WayForPay Webhook 更新状态        | Service Role  | ❌       |
 | NOWPayments Webhook 更新状态      | Service Role  | ❌       |
 | EPay Webhook 更新状态（GET）      | Service Role  | ❌       |
 | EPay 退款（同步，无 webhook）     | Service Role  | ❌       |
-| 管理员操作                        | Authenticated | ✅       |
+| 管理员操作（含线下录入、退款中结案）| Authenticated | ✅       |
 | 管理员批量操作                    | Service Role  | ❌       |
+
+### 状态转换的数据库层约束
+
+`prevent_donation_immutable_fields`（迁移 `20261206150000` 重写）按调用方区分：
+
+| 调用方 | 判定 | 允许的转换 |
+| ------ | ---- | ---------- |
+| admin | `auth.uid()` 非空 | paid→confirmed→delivering→completed，refunding→refunded |
+| service_role | `current_user = 'service_role'` | 支付前/处理中之间流转或落到 paid/expired/declined/failed；expired/declined/failed→paid（失败后到账）；paid/confirmed/delivering→refunding/refund_processing/refunded；refunding→refund_processing/refunded/原状态（网关拒绝后释放）；refund_processing→refunded |
+| 其他（postgres） | — | 不限：pg_cron 过期清理、SECURITY DEFINER 函数、SQL 编辑器人工修正 |
+
+白名单与 `lib/donation-status.ts` 的 webhook 源状态一一对应，改一处必须同步另一处。
+`donation_status`、`order_reference` 为 NOT NULL，`donation_status` 默认值改为 `pending`（原为 `paid`）。
+`donations.project_id → projects` 外键改为 `ON DELETE RESTRICT`：有捐赠的项目不能被删除。
+
+### 删除留痕：`donation_deletions`
+
+| 字段 | 说明 |
+| ---- | ---- |
+| donation_id | 被删捐赠的 id |
+| donation | 整行快照（jsonb） |
+| status_history | 删除时的状态历史快照（jsonb 数组；历史表随后被级联删除） |
+| deleted_at / deleted_by | 删除时间、发起删除的角色 |
+
+RLS 开启且无策略，anon / authenticated 无权限；只能在 SQL 编辑器或用 service_role 查看。
 
 ### 函数安全硬化
 

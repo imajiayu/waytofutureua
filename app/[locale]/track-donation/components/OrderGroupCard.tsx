@@ -20,6 +20,10 @@ interface Props {
   onRequestRefund: (orderReference: string) => void
   onViewResult: (donationPublicId: string) => void
   refundError?: string
+  /** Shown after the confirmation email went out */
+  refundNotice?: string
+  /** A refund request for this order is in flight */
+  refundRequesting?: boolean
 }
 
 export default function OrderGroupCard({
@@ -29,6 +33,8 @@ export default function OrderGroupCard({
   onRequestRefund,
   onViewResult,
   refundError,
+  refundNotice,
+  refundRequesting = false,
 }: Props) {
   const t = useTranslations('trackDonation')
 
@@ -206,33 +212,44 @@ export default function OrderGroupCard({
           </div>
         </div>
 
-        {/* Action Buttons - Order Level */}
-        {refundableAmount > 0 && !isOffline && !isDiscontinued && (
-          <div className="flex flex-col gap-3 border-t border-gray-100 pt-4">
+        {/* Refund feedback stays visible even when nothing is left to refund */}
+        {(refundError || refundNotice) && (
+          <div className="mb-3 border-t border-gray-100 pt-4">
             {refundError && (
               <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 <span className="shrink-0">✕</span>
                 {refundError}
               </div>
             )}
+            {refundNotice && (
+              <div className="rounded-lg border border-ukraine-blue-200 bg-ukraine-blue-50 px-3 py-2 text-sm text-ukraine-blue-800">
+                {refundNotice}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Action Buttons - Order Level */}
+        {refundableAmount > 0 && !isOffline && !isDiscontinued && !refundNotice && (
+          <div className="flex flex-col gap-3 border-t border-gray-100 pt-4">
             <div className="flex flex-wrap gap-3">
-            <button
-              className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-100 px-4 py-2 text-sm font-medium text-orange-700 transition-colors hover:bg-orange-200 disabled:cursor-not-allowed disabled:opacity-50"
-              onClick={() => onRequestRefund(orderReference)}
-              disabled={isRefunding}
-            >
-              {isRefunding ? (
-                <>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-orange-700 border-t-transparent"></div>
-                  <span className="badge-text">{t('form.processing')}</span>
-                </>
-              ) : (
-                <>
-                  <span className="badge-text">{t('actions.requestRefund')}</span>
-                  <ArrowRightIcon className="h-4 w-4" />
-                </>
-              )}
-            </button>
+              <button
+                className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-100 px-4 py-2 text-sm font-medium text-orange-700 transition-colors hover:bg-orange-200 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => onRequestRefund(orderReference)}
+                disabled={isRefunding || refundRequesting}
+              >
+                {isRefunding || refundRequesting ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-orange-700 border-t-transparent"></div>
+                    <span className="badge-text">{t('form.processing')}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="badge-text">{t('actions.requestRefund')}</span>
+                    <ArrowRightIcon className="h-4 w-4" />
+                  </>
+                )}
+              </button>
             </div>
           </div>
         )}

@@ -94,13 +94,13 @@ export type Database = {
           currency: string | null
           donated_at: string
           donation_public_id: string
-          donation_status: string | null
+          donation_status: string
           donor_email: string
           donor_message: string | null
           donor_name: string
           id: number
           locale: string | null
-          order_reference: string | null
+          order_reference: string
           payment_method: string | null
           project_id: number
           updated_at: string
@@ -119,7 +119,7 @@ export type Database = {
           donor_name: string
           id?: number
           locale?: string | null
-          order_reference?: string | null
+          order_reference: string
           payment_method?: string | null
           project_id: number
           updated_at?: string
@@ -132,13 +132,13 @@ export type Database = {
           currency?: string | null
           donated_at?: string
           donation_public_id?: string
-          donation_status?: string | null
+          donation_status?: string
           donor_email?: string
           donor_message?: string | null
           donor_name?: string
           id?: number
           locale?: string | null
-          order_reference?: string | null
+          order_reference?: string
           payment_method?: string | null
           project_id?: number
           updated_at?: string
@@ -707,6 +707,22 @@ export type Database = {
           project_name_i18n: Json
           unit_name_i18n: Json
           updated_at: string
+        }[]
+      }
+      get_order_donations: {
+        Args: { p_order_reference: string }
+        Returns: {
+          aggregate_donations: boolean | null
+          amount: number | null
+          donation_public_id: string | null
+          donation_status: string | null
+          donor_email_obfuscated: string | null
+          id: number | null
+          location_i18n: Json | null
+          order_reference: string | null
+          project_id: number | null
+          project_name_i18n: Json | null
+          unit_name_i18n: Json | null
         }[]
       }
       is_admin: { Args: never; Returns: boolean }

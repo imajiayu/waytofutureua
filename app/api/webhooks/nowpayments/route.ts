@@ -1,9 +1,10 @@
 import { after, NextResponse } from 'next/server'
 
 import {
+  amountsMatch,
   type DonationStatus,
-  PAYMENT_WEBHOOK_SOURCE_STATUSES,
-  REFUND_WEBHOOK_SOURCE_STATUSES,
+  getWebhookSourceStatuses,
+  sumOrderAmount,
 } from '@/lib/donation-status'
 import { sendPaymentSuccessEmail, sendRefundSuccessEmail } from '@/lib/email'
 import {
@@ -26,12 +27,16 @@ import { createServiceClient } from '@/lib/supabase/server'
  * - confirmed    → processing
  * - sending      → processing
  * - finished     → paid (send email)
- * - partially_paid → failed (requires manual refund)
+ * - partially_paid → failed (a later `finished` after the donor tops up still marks it paid)
  * - failed       → failed
  * - expired      → expired
  * - refunded     → refunded (send email)
  * - wrong_asset_confirmed → failed
  * - cancelled    → failed
+ *
+ * Retry semantics: NOWPayments re-sends an IPN until it gets HTTP 200, so database
+ * failures return 500 rather than 200 — otherwise a `finished` IPN that hit a
+ * transient error would leave the donation pending forever.
  *
  * @see https://nowpayments.zendesk.com/hc/en-us/articles/21395546303389-IPN-and-how-to-setup
  */
@@ -62,7 +67,7 @@ export async function POST(req: Request) {
     // Query all donations with this order_reference
     const { data: donations, error: fetchError } = await supabase
       .from('donations')
-      .select('donation_status, payment_method')
+      .select('donation_status, payment_method, amount')
       .eq('order_reference', orderId)
 
     if (fetchError) {
@@ -153,11 +158,29 @@ export async function POST(req: Request) {
         return NextResponse.json({ status: 'ok', message: 'Unknown status' })
     }
 
-    // Determine which statuses can be updated
+    // `finished` must be for the USD price we created the payment with
+    if (newStatus === 'paid') {
+      const expected = sumOrderAmount(donations)
+      const received = Number(body.price_amount)
+      if (
+        String(body.price_currency).toLowerCase() !== 'usd' ||
+        !amountsMatch(expected, received)
+      ) {
+        logger.error('WEBHOOK:NOWPAYMENTS', 'Price mismatch - not marking paid', {
+          orderId,
+          expected,
+          received,
+          priceCurrency: body.price_currency,
+        })
+        return NextResponse.json({ status: 'ok', message: 'Price mismatch' })
+      }
+    }
+
+    // Determine which statuses can be updated. `finished` may also recover rows
+    // already marked failed (partially_paid topped up later, or the daily cron
+    // expiring the pending row before the chain confirmed).
     const isRefund = paymentStatus === NOWPAYMENTS_STATUS.REFUNDED
-    const transitionableStatuses: readonly DonationStatus[] = isRefund
-      ? REFUND_WEBHOOK_SOURCE_STATUSES
-      : PAYMENT_WEBHOOK_SOURCE_STATUSES
+    const transitionableStatuses = getWebhookSourceStatuses(isRefund, newStatus)
 
     // Check if any donations are in a transitionable state
     const updatableDonations = donations.filter((d) =>
@@ -165,7 +188,7 @@ export async function POST(req: Request) {
     )
 
     if (updatableDonations.length === 0) {
-      logger.debug('WEBHOOK:NOWPAYMENTS', 'No donations in transitionable state', {
+      logger.info('WEBHOOK:NOWPAYMENTS', 'No donations in transitionable state', {
         orderId,
         currentStatuses: donations.map((d) => d.donation_status),
       })
@@ -182,11 +205,11 @@ export async function POST(req: Request) {
         .select('project_id, donation_public_id, donor_email, donor_name, locale, amount')
 
       if (updateError) {
-        logger.error('WEBHOOK:NOWPAYMENTS', 'Update failed', {
+        logger.error('WEBHOOK:NOWPAYMENTS', 'Update failed - asking NOWPayments to retry', {
           orderId,
           error: updateError.message,
         })
-        return NextResponse.json({ status: 'ok', message: 'Update failed' })
+        return NextResponse.json({ status: 'error', message: 'Update failed' }, { status: 500 })
       }
 
       logger.info('WEBHOOK:NOWPAYMENTS', 'Donations updated', {
@@ -231,6 +254,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: 'ok' })
   } catch (error) {
     logger.errorWithStack('WEBHOOK:NOWPAYMENTS', 'Unexpected error', error)
-    return NextResponse.json({ status: 'error', message: 'Internal error' })
+    return NextResponse.json({ status: 'error', message: 'Internal error' }, { status: 500 })
   }
 }

@@ -215,12 +215,14 @@ export const REFUND_STATUSES = ['refunding', 'refund_processing', 'refunded'] as
 
 ⚠️ **重要**: 状态转换约束分为两个层级：
 
-| 层级         | 约束类型 | 适用范围                              | 强度   |
-| ------------ | -------- | ------------------------------------- | ------ |
-| **数据库层** | 硬约束   | 仅对管理员 (`auth.uid() IS NOT NULL`) | 强制   |
-| **应用层**   | 软约束   | Webhook 过滤逻辑                      | 可绕过 |
+| 层级         | 约束类型 | 适用范围                                                         | 强度 |
+| ------------ | -------- | ---------------------------------------------------------------- | ---- |
+| **数据库层** | 硬约束   | 管理员（`auth.uid()` 非空）与 service_role 各有一套白名单        | 强制 |
+| **应用层**   | 软约束   | Webhook 源状态过滤、退款的乐观锁                                  | 配合 |
 
-**数据库对 Service Role (`auth.uid() IS NULL`) 允许任意状态转换！**
+自迁移 `20261206150000` 起，service_role（webhook、退款 Server Action）也只能执行下面列出的转换；
+只有 postgres 角色（pg_cron 过期清理、SECURITY DEFINER 函数、SQL 编辑器人工修正）不受限。
+数据库白名单与 `lib/donation-status.ts` 一一对应，改一处必须同步另一处。
 
 ### 5.2 管理员可执行的转换（数据库强制）
 
@@ -229,6 +231,7 @@ export const REFUND_STATUSES = ['refunding', 'refund_processing', 'refunded'] as
 | `paid`       | `confirmed`  | 确认收到捐赠           |
 | `confirmed`  | `delivering` | 开始配送物资           |
 | `delivering` | `completed`  | 配送完成（需上传照片） |
+| `refunding`  | `refunded`   | 人工退款完成后结案（逐单操作，会给捐赠者发退款邮件；不支持批量） |
 
 ### 5.3 Webhook 可执行的转换（Service Role）
 
@@ -240,6 +243,19 @@ export const REFUND_STATUSES = ['refunding', 'refund_processing', 'refunded'] as
 | processing         | ✅     | ✅           | ✅            | ✅        | ✅         | ✅       |
 | fraud_check        | ✅     | ✅           | ✅            | ✅        | ✅         | ✅       |
 | widget_load_failed | ✅     | ✅           | ✅            | ✅        | ✅         | ✅       |
+| expired            | ✅     | ❌           | ❌            | —         | ❌         | ❌       |
+| declined           | ✅     | ❌           | ❌            | ❌        | —          | ❌       |
+| failed             | ✅     | ❌           | ❌            | ❌        | ❌         | —        |
+
+**失败后到账**（`PAYMENT_SUCCESS_WEBHOOK_SOURCE_STATUSES`）：网关确认收款说明钱已经到了，此前的失败只是中间结果——
+WayForPay 换卡重试（先 Declined 后 Approved）、NOWPayments 补足差额（partially_paid → finished）、
+每日 cron 把超过 12 小时的 pending 标成 failed 之后才到账，都会从失败终态恢复为 `paid`。
+
+**金额核对**：写入 `paid` 前，WayForPay（回调币种为 USD 时）核对 `amount`、NOWPayments 核对 `price_amount`
+与订单所有行的金额合计（容差 1 分）；EPay 用我方商户密钥查单确认（见第 7 节）。不一致时不改状态，只记 error 日志。
+
+**出错重试**：数据库更新失败时，WayForPay / NOWPayments 回调返回 500、EPay 回调返回 `fail`，让网关重发，
+而不是确认收到后让已付款订单一直停在 pending。
 
 **退款类 Webhook**:
 
@@ -253,23 +269,31 @@ export const REFUND_STATUSES = ['refunding', 'refund_processing', 'refunded'] as
 
 ### 5.4 用户/客户端可执行的转换
 
-| 当前状态   | → widget_load_failed | → refunding   |
-| ---------- | -------------------- | ------------- |
-| pending    | ✅ (客户端)          | ❌            |
-| paid       | ❌                   | ✅ (退款请求) |
-| confirmed  | ❌                   | ✅ (退款请求) |
-| delivering | ❌                   | ✅ (退款请求) |
+| 当前状态   | → widget_load_failed | → refunding         |
+| ---------- | -------------------- | ------------------- |
+| pending    | ✅ (客户端)          | ❌                  |
+| paid       | ❌                   | ✅ (邮件确认后)     |
+| confirmed  | ❌                   | ✅ (邮件确认后)     |
+| delivering | ❌                   | ✅ (邮件确认后)     |
+
+**退款需邮件确认**（`app/actions/track-donation.ts`）：捐赠编号会出现在公开捐赠列表上，「邮箱 + 编号」不足以
+证明身份。`requestRefund` 只校验资格并向捐赠登记的邮箱发送确认链接（签名令牌，24 小时有效，见
+`lib/refund-token.ts`）；捐赠者在 `/track-donation/confirm-refund` 页面按下确认后，`confirmRefund` 才执行退款。
+
+**先锁定再退款**：`confirmRefund` 先用条件更新把可退行 `paid/confirmed/delivering → refunding`，只有全部锁定成功
+才调用网关；并发的第二次确认锁不到行，直接返回 `alreadyRefunding`。网关明确拒绝（WayForPay Declined）时
+把这些行恢复为各自的原状态；结果未知时保持 `refunding` 供人工跟进。
 
 ### 5.5 状态变化来源汇总
 
 | 变化来源              | 说明                                                                              | 约束层级         |
 | --------------------- | --------------------------------------------------------------------------------- | ---------------- |
-| **用户创建**          | 只能创建 `pending`                                                                | RLS INSERT 策略  |
+| **用户创建**          | 只能创建 `pending`（Server Action 校验后由 service_role 写入，客户端无 INSERT 权限） | Server Action + 数据库白名单 |
 | **客户端**            | `pending` → `widget_load_failed`                                                  | `mark_donation_widget_failed()` 函数 |
-| **WayForPay Webhook** | 支付/退款状态                                                                     | 应用层软过滤     |
-| **EPay Webhook**      | 仅支付成功（`TRADE_SUCCESS` → `paid`）；退款无 webhook，同步返回结果              | 应用层软过滤     |
-| **用户退款请求**      | `paid/confirmed/delivering` → `refunding`（或 EPay 同步成功直接 → `refunded`）   | 应用层验证       |
-| **管理员**            | `paid→confirmed→delivering→completed`                                             | 数据库触发器强制 |
+| **WayForPay Webhook** | 支付/退款状态                                                                     | 源状态过滤 + 数据库白名单 |
+| **EPay Webhook / 对账** | 仅支付成功（查单确认后 → `paid`）；退款无 webhook，同步返回结果                 | 查单 + 数据库白名单 |
+| **用户退款**          | 邮件确认后 `paid/confirmed/delivering` → `refunding` → 网关结果                   | 乐观锁 + 数据库白名单 |
+| **管理员**            | `paid→confirmed→delivering→completed`，`refunding→refunded`                       | 数据库触发器强制 |
 
 ---
 
@@ -325,7 +349,16 @@ EPay 支付回调通过 **GET 请求**发送（与 WayForPay/NOWPayments 的 POS
 | `TRADE_SUCCESS`     | `paid`   | 支付成功（唯一触发更新的状态） |
 | 其他 / 缺失         | 不更新   | 忽略，仅记录日志               |
 
-**Webhook 安全**: 使用 RSA SHA256WithRSA 签名验证（平台公钥）。签名无效时仍返回 `"success"` 文本（防止无限重试），但不更新数据库。
+**Webhook 安全**：
+1. RSA SHA256WithRSA 签名验证（平台公钥）。签名只证明回调来自平台，而平台密钥对是该易支付实例所有商户共用的；
+2. 回调里的 `pid` 必须是我方商户号；
+3. 用我方商户密钥调查单接口，确认该订单在平台上 `status = 1`（已支付）且金额与回调一致，才写 `paid`
+   （`lib/payment/epay/settle.ts`）。否则其他商户可以建一个同订单号的单、付几分钱、把 notify_url 指向我们。
+
+签名无效、他人商户、平台未支付等「确定不是我们的」回调返回 `"success"`（防止无限重试）；数据库或查单失败返回 `"fail"` 让平台重发。
+
+**每日对账**：`/api/cron/reconcile-epay`（Vercel Cron，每天 03:00 UTC，需配置 `CRON_SECRET`）对近 3 天内未支付的
+当前实例订单逐一查单，补记回调丢失的已支付订单。
 
 ### 7.2 退款状态流转
 
@@ -337,7 +370,7 @@ EPay 退款为**同步 API**，无退款 webhook。退款结果在 HTTP 响应�
 | API 拒绝（`code≠0`）  | `refunding`（人工介入标记）       | API 明确拒绝，写 refunding 供管理员识别并处理  |
 | 网络错误 / 异常       | `refunding`（人工介入标记）       | 结果未知，写 refunding 供管理员识别并处理      |
 
-> **`refunding` 作为人工介入标记**：对于 EPay，`refunding` 状态并不意味着"等待 webhook 确认"（EPay 无退款 webhook），而是一个**人工处理标记**——管理员看到此状态后应登录服务商后台确认实际退款结果，并手动推进或联系用户。
+> **`refunding` 作为人工介入标记**：对于 EPay，`refunding` 状态并不意味着"等待 webhook 确认"（EPay 无退款 webhook），而是一个**人工处理标记**——管理员看到此状态后应登录服务商后台确认实际退款结果；人工退完款后在后台把该笔从 `refunding` 推进到 `refunded`（会给捐赠者发退款邮件）。
 
 > **已停运服务商不进入此流程**：历史实例（如 2026-09 停运的 QmmPay）的订单在 `requestRefund()` 中提前返回 `providerDiscontinued`，不会调用退款 API，也不会被写成 `refunding`。商户密钥只有当前启用的那一套，对旧平台既签不出有效请求、站点往往也已关停。
 
